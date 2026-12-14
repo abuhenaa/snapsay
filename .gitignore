@@ -1,0 +1,11 @@
+/vendor/
+/vendor-prefixed/
+/node_modules/
+/build/
+/.phpunit.result.cache
+/playwright-report/
+/test-results/
+/.wp-env.override.json
+*.log
+.DS_Store
+Thumbs.db

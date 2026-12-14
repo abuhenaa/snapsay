@@ -1,0 +1,16 @@
+includes:
+    - vendor/szepeviktor/phpstan-wordpress/extension.neon
+
+parameters:
+    level: 8
+    phpVersion: 80100
+    paths:
+        - snapsay.php
+        - uninstall.php
+        - includes/
+    excludePaths:
+        - vendor/
+        - vendor-prefixed (?)
+        - tests/
+    bootstrapFiles:
+        - tests/phpstan-bootstrap.php

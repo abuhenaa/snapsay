@@ -1,0 +1,17 @@
+.snapsay-root {
+  --snapsay-accent: currentColor;
+  --snapsay-surface: transparent;
+  --snapsay-surface-subtle: rgba(127, 127, 127, 0.08);
+  --snapsay-border: rgba(127, 127, 127, 0.25);
+  --snapsay-danger: #dc2626;
+  --snapsay-radius: 8px;
+  --snapsay-font: inherit;
+  font-family: var(--snapsay-font);
+}
+
+.snapsay-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 0.75rem;
+}

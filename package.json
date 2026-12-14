@@ -1,0 +1,40 @@
+{
+  "name": "snapsay",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Snapsay - Photo, Video & Voice Comments and Reviews for WooCommerce",
+  "license": "GPL-2.0-or-later",
+  "scripts": {
+    "build": "npm run build:admin && npm run build:composer",
+    "build:admin": "vite build --config vite.admin.config.ts",
+    "build:composer": "vite build --config vite.composer.config.ts",
+    "dev:admin": "vite build --config vite.admin.config.ts --watch",
+    "dev:composer": "vite build --config vite.composer.config.ts --watch",
+    "typecheck": "tsc -p tsconfig.admin.json --noEmit && tsc -p tsconfig.composer.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "preact": "^10.25.4"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.0",
+    "@preact/preset-vite": "^2.9.3",
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/node": "^22.13.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "@wordpress/api-fetch": "^7.20.0",
+    "@wordpress/i18n": "^5.20.0",
+    "jsdom": "^26.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0",
+    "vitest": "^3.0.8"
+  }
+}

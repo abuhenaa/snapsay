@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
+    "paths": {
+      "@shared/*": ["./src/shared/*"],
+      "@composer/*": ["./src/composer/*"]
+    }
+  },
+  "include": ["src/shared/**/*", "src/composer/**/*"]
+}

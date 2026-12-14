@@ -1,0 +1,69 @@
+{
+    "name": "abuhenaa/snapsay",
+    "description": "Photo, video, and voice comments and WooCommerce product reviews for WordPress.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "authors": [
+        {
+            "name": "Abu Hena",
+            "email": "abuhena.office@gmail.com"
+        }
+    ],
+    "require": {
+        "php": ">=8.1",
+        "psr/container": "^2.0",
+        "woocommerce/action-scheduler": "^4.2"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.6",
+        "yoast/phpunit-polyfills": "^4.0",
+        "brain/monkey": "^2.8",
+        "phpstan/phpstan": "^2.4",
+        "szepeviktor/phpstan-wordpress": "^2.0",
+        "squizlabs/php_codesniffer": "^3.13",
+        "wp-coding-standards/wpcs": "^3.4",
+        "phpcompatibility/phpcompatibility-wp": "^2.1",
+        "dealerdirect/phpcodesniffer-composer-installer": "^1.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "Snapsay\\": "includes/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Snapsay\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        }
+    },
+    "extra": {
+        "strauss": {
+            "target_directory": "vendor-prefixed",
+            "namespace_prefix": "Snapsay\\Vendor\\",
+            "classmap_prefix": "Snapsay_Vendor_",
+            "packages": [],
+            "exclude_from_prefix": {
+                "packages": [
+                    "woocommerce/action-scheduler"
+                ]
+            },
+            "delete_vendor_packages": false
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "phpstan": "phpstan analyse --memory-limit=512M",
+        "phpcs": "phpcs",
+        "phpcbf": "phpcbf",
+        "check": [
+            "@phpcs",
+            "@phpstan",
+            "@test"
+        ]
+    }
+}
