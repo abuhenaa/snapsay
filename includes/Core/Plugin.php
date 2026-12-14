@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Snapsay\Core;
 
+use Snapsay\Api\ApiServiceProvider;
 use Snapsay\Audit\AuditServiceProvider;
 use Snapsay\Compliance\CapabilityManager;
 use Snapsay\Compliance\ComplianceServiceProvider;
@@ -16,12 +17,17 @@ use Snapsay\Contracts\MediaRepositoryInterface;
 use Snapsay\Contracts\SchemaMigratorInterface;
 use Snapsay\Contracts\ServiceProviderInterface;
 use Snapsay\Database\DatabaseServiceProvider;
+use Snapsay\Delivery\DeliveryServiceProvider;
 use Snapsay\Inspection\InspectionServiceProvider;
 use Snapsay\Media\MediaRepository;
 use Snapsay\Media\VariantRepository;
+use Snapsay\Policy\PolicyServiceProvider;
+use Snapsay\Processing\ProcessingServiceProvider;
 use Snapsay\Queue\QueueServiceProvider;
+use Snapsay\Scheduler\SchedulerServiceProvider;
 use Snapsay\Settings\SettingsServiceProvider;
 use Snapsay\Storage\StorageServiceProvider;
+use Snapsay\Upload\UploadServiceProvider;
 use Snapsay\Upload\UploadSessionRepository;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -232,6 +238,12 @@ final class Plugin {
 			StorageServiceProvider::class,
 			InspectionServiceProvider::class,
 			QueueServiceProvider::class,
+			PolicyServiceProvider::class,
+			ProcessingServiceProvider::class,
+			DeliveryServiceProvider::class,
+			UploadServiceProvider::class,
+			SchedulerServiceProvider::class,
+			ApiServiceProvider::class,
 		);
 	}
 }
