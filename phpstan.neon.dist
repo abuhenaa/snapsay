@@ -14,3 +14,5 @@ parameters:
         - tests/
     bootstrapFiles:
         - tests/phpstan-bootstrap.php
+    scanFiles:
+        - tests/phpstan-stubs.php

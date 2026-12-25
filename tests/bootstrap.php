@@ -29,6 +29,10 @@ if ( ! defined( 'DAY_IN_SECONDS' ) ) {
 	define( 'DAY_IN_SECONDS', 86400 );
 }
 
+if ( ! defined( 'ARRAY_A' ) ) {
+	define( 'ARRAY_A', 'ARRAY_A' );
+}
+
 if ( ! class_exists( 'WP_Error' ) ) {
 	class WP_Error {
 		public string $code;
@@ -52,5 +56,12 @@ if ( ! class_exists( 'WP_Error' ) ) {
 		public function get_error_data(): mixed {
 			return $this->data;
 		}
+	}
+}
+
+if ( ! class_exists( 'WP_REST_Controller' ) ) {
+	class WP_REST_Controller {
+		protected string $namespace = '';
+		protected string $rest_base = '';
 	}
 }

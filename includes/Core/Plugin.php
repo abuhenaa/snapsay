@@ -9,8 +9,11 @@ declare(strict_types=1);
 
 namespace Snapsay\Core;
 
+use Snapsay\Admin\AdminServiceProvider;
 use Snapsay\Api\ApiServiceProvider;
+use Snapsay\Attachable\AttachableServiceProvider;
 use Snapsay\Audit\AuditServiceProvider;
+use Snapsay\Cli\CliServiceProvider;
 use Snapsay\Compliance\CapabilityManager;
 use Snapsay\Compliance\ComplianceServiceProvider;
 use Snapsay\Contracts\MediaRepositoryInterface;
@@ -18,6 +21,7 @@ use Snapsay\Contracts\SchemaMigratorInterface;
 use Snapsay\Contracts\ServiceProviderInterface;
 use Snapsay\Database\DatabaseServiceProvider;
 use Snapsay\Delivery\DeliveryServiceProvider;
+use Snapsay\Frontend\FrontendServiceProvider;
 use Snapsay\Inspection\InspectionServiceProvider;
 use Snapsay\Media\MediaRepository;
 use Snapsay\Media\VariantRepository;
@@ -29,6 +33,7 @@ use Snapsay\Settings\SettingsServiceProvider;
 use Snapsay\Storage\StorageServiceProvider;
 use Snapsay\Upload\UploadServiceProvider;
 use Snapsay\Upload\UploadSessionRepository;
+use Snapsay\WooCommerce\WooServiceProvider;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -242,8 +247,13 @@ final class Plugin {
 			ProcessingServiceProvider::class,
 			DeliveryServiceProvider::class,
 			UploadServiceProvider::class,
+			AttachableServiceProvider::class,
+			FrontendServiceProvider::class,
 			SchedulerServiceProvider::class,
+			AdminServiceProvider::class,
 			ApiServiceProvider::class,
+			WooServiceProvider::class,
+			CliServiceProvider::class,
 		);
 	}
 }

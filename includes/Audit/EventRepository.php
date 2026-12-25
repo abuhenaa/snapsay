@@ -81,4 +81,66 @@ class EventRepository {
 
 		return is_int( $deleted ) ? $deleted : 0;
 	}
+
+	/**
+	 * Fetch recent audit events for a specific entity (e.g., Moderation Detail Drawer).
+	 *
+	 * @param string $entity_type Entity type ('media' | 'upload_session' | 'settings').
+	 * @param int    $entity_id   Entity primary key ID.
+	 * @param int    $limit       Max rows to return.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function find_for_entity( string $entity_type, int $entity_id, int $limit = 20 ): array {
+		global $wpdb;
+
+		$table = $this->table();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE entity_type = %s AND entity_id = %d ORDER BY created_at DESC, id DESC LIMIT %d", $entity_type, $entity_id, max( 1, min( 100, $limit ) ) ), ARRAY_A );
+
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * Anonymize audit rows authored by a user (GDPR Eraser).
+	 *
+	 * @param int $user_id WordPress user ID.
+	 * @return int Affected rows.
+	 */
+	public function anonymize_actor( int $user_id ): int {
+		global $wpdb;
+
+		if ( $user_id <= 0 ) {
+			return 0;
+		}
+
+		$table = $this->table();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$updated = $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET actor_id = 0, context = NULL WHERE actor_type = 'user' AND actor_id = %d", $user_id ) );
+
+		return is_int( $updated ) ? $updated : 0;
+	}
+
+	/**
+	 * Anonymize media audit rows for specific media IDs (GDPR Eraser for guest & user media).
+	 *
+	 * @param array<int, int> $media_ids Media primary key IDs.
+	 * @return int Affected rows.
+	 */
+	public function anonymize_for_media_ids( array $media_ids ): int {
+		global $wpdb;
+
+		$clean = array_values( array_unique( array_filter( array_map( 'intval', $media_ids ), static fn( int $v ): bool => $v > 0 ) ) );
+		if ( array() === $clean ) {
+			return 0;
+		}
+
+		$table        = $this->table();
+		$placeholders = implode( ',', array_fill( 0, count( $clean ), '%d' ) );
+		$sql          = "UPDATE {$table} SET actor_id = 0, context = NULL WHERE entity_type = 'media' AND entity_id IN ({$placeholders})";
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
+		$updated = $wpdb->query( $wpdb->prepare( $sql, ...$clean ) );
+
+		return is_int( $updated ) ? $updated : 0;
+	}
 }
