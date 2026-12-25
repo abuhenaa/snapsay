@@ -18,15 +18,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Hooks {
 
 	// Bootstrap & Registration.
-	public const SERVICE_PROVIDERS        = 'snapsay_service_providers';
-	public const REGISTER_MIGRATIONS      = 'snapsay_register_migrations';
-	public const REGISTER_STORAGE_DRIVERS = 'snapsay_register_storage_drivers';
+	public const SERVICE_PROVIDERS         = 'snapsay_service_providers';
+	public const REGISTER_MIGRATIONS       = 'snapsay_register_migrations';
+	public const REGISTER_STORAGE_DRIVERS  = 'snapsay_register_storage_drivers';
 	public const REGISTER_MEDIA_PROCESSORS = 'snapsay_register_media_processors';
-	public const REGISTER_ATTACHABLES     = 'snapsay_register_attachables';
-	public const REGISTER_UPLOAD_POLICIES = 'snapsay_register_upload_policies';
-	public const REST_API_INIT            = 'snapsay_rest_api_init';
-	public const PLUGIN_ACTIVATE          = 'snapsay_activate';
-	public const PLUGIN_DEACTIVATE        = 'snapsay_deactivate';
+	public const REGISTER_ATTACHABLES      = 'snapsay_register_attachables';
+	public const REGISTER_UPLOAD_POLICIES  = 'snapsay_register_upload_policies';
+	public const REST_API_INIT             = 'snapsay_rest_api_init';
+	public const PLUGIN_ACTIVATE           = 'snapsay_activate';
+	public const PLUGIN_DEACTIVATE         = 'snapsay_deactivate';
 
 	// Admin & Frontend Extension Enqueues.
 	public const ADMIN_ENQUEUE_SCRIPTS    = 'snapsay_admin_enqueue_scripts';
@@ -46,11 +46,11 @@ final class Hooks {
 	public const VARIANT_FAILED           = 'snapsay_variant_failed';
 
 	// Customization Filters.
-	public const ALLOWED_MIME_TYPES       = 'snapsay_allowed_mime_types';
-	public const MEDIA_LIMITS             = 'snapsay_media_limits';
-	public const COMPOSER_CONFIG          = 'snapsay_composer_config';
-	public const RENDER_MEDIA_HTML        = 'snapsay_render_media_html';
-	public const MEDIA_URL                = 'snapsay_media_url';
-	public const STAGED_TTL               = 'snapsay_staged_ttl';
-	public const CAN_MODERATE             = 'snapsay_user_can_moderate';
+	public const ALLOWED_MIME_TYPES = 'snapsay_allowed_mime_types';
+	public const MEDIA_LIMITS       = 'snapsay_media_limits';
+	public const COMPOSER_CONFIG    = 'snapsay_composer_config';
+	public const RENDER_MEDIA_HTML  = 'snapsay_render_media_html';
+	public const MEDIA_URL          = 'snapsay_media_url';
+	public const STAGED_TTL         = 'snapsay_staged_ttl';
+	public const CAN_MODERATE       = 'snapsay_user_can_moderate';
 }

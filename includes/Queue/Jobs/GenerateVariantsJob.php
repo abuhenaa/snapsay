@@ -73,9 +73,9 @@ class GenerateVariantsJob {
 		$driver = $this->storage->get( $media->storage_driver );
 		$ctx    = new ProcessingContext( $driver, $this->keys, $this->guard->ensure_temp_dir() );
 
-		$total   = 0;
-		$ready   = 0;
-		$failed  = 0;
+		$total  = 0;
+		$ready  = 0;
+		$failed = 0;
 
 		foreach ( $matching as $processor ) {
 			foreach ( $processor->variants_for( $media ) as $variant ) {

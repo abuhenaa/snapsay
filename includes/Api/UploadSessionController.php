@@ -271,11 +271,11 @@ class UploadSessionController extends BaseController {
 	 */
 	public function upload_chunk( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		try {
-			$uuid    = (string) $request->get_param( 'uuid' );
-			$token   = trim( (string) $request->get_header( 'X-Snapsay-Session-Token' ) );
-			$sha256  = $request->get_header( 'X-Chunk-Sha256' );
-			$owner   = $this->identity->current( false );
-			$files   = $request->get_file_params();
+			$uuid   = (string) $request->get_param( 'uuid' );
+			$token  = trim( (string) $request->get_header( 'X-Snapsay-Session-Token' ) );
+			$sha256 = $request->get_header( 'X-Chunk-Sha256' );
+			$owner  = $this->identity->current( false );
+			$files  = $request->get_file_params();
 
 			if ( isset( $files['chunk']['tmp_name'] ) && is_string( $files['chunk']['tmp_name'] ) && '' !== $files['chunk']['tmp_name'] ) {
 				$tmp_name = $files['chunk']['tmp_name'];

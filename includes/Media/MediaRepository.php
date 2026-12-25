@@ -138,7 +138,7 @@ class MediaRepository implements MediaRepositoryInterface {
 
 		if ( is_array( $rows ) ) {
 			foreach ( $rows as $row ) {
-				$media                                 = MediaView::from_row( $row );
+				$media                              = MediaView::from_row( $row );
 				$grouped[ $media->attachable_id ][] = $media;
 			}
 		}
@@ -549,8 +549,8 @@ class MediaRepository implements MediaRepositoryInterface {
 				'approve' => '1',
 				default   => $attachable_status,
 			};
-			$where[]   = 'c.comment_approved = %s';
-			$params[]  = $wp_status;
+			$where[]  = 'c.comment_approved = %s';
+			$params[] = $wp_status;
 		}
 
 		$search = trim( (string) ( $filters['search'] ?? '' ) );

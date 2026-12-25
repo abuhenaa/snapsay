@@ -191,8 +191,8 @@ class MediaProbe {
 					if ( ! is_string( $ext ) || strlen( $ext ) < 8 ) {
 						return null;
 					}
-					$hi       = unpack( 'N2', $ext );
-					$box_size = is_array( $hi ) ? (int) ( ( $hi[1] * 4294967296 ) + $hi[2] ) : 0;
+					$hi          = unpack( 'N2', $ext );
+					$box_size    = is_array( $hi ) ? (int) ( ( $hi[1] * 4294967296 ) + $hi[2] ) : 0;
 					$header_size = 16;
 				} elseif ( 0 === $box_size ) {
 					$box_size = $file_size - $offset;
@@ -492,10 +492,10 @@ class MediaProbe {
 
 			foreach ( $this->iter_child_boxes( $box['data'] ) as $traf_child ) {
 				if ( 'tfhd' === $traf_child['type'] && strlen( $traf_child['data'] ) >= 8 ) {
-					$tfhd     = $traf_child['data'];
-					$flags    = ( ord( $tfhd[1] ) << 16 ) | ( ord( $tfhd[2] ) << 8 ) | ord( $tfhd[3] );
-					$tid      = unpack( 'N', substr( $tfhd, 4, 4 ) );
-					$track_id = is_array( $tid ) ? (int) $tid[1] : 0;
+					$tfhd        = $traf_child['data'];
+					$flags       = ( ord( $tfhd[1] ) << 16 ) | ( ord( $tfhd[2] ) << 8 ) | ord( $tfhd[3] );
+					$tid         = unpack( 'N', substr( $tfhd, 4, 4 ) );
+					$track_id    = is_array( $tid ) ? (int) $tid[1] : 0;
 					$default_dur = $track_default_dur[ $track_id ] ?? 0;
 
 					$pos = 8;

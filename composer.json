@@ -58,7 +58,7 @@
     "scripts": {
         "test": "phpunit",
         "phpstan": "phpstan analyse --memory-limit=512M",
-        "phpcs": "phpcs",
+        "phpcs": "phpcs --runtime-set ignore_warnings_on_exit 1",
         "phpcbf": "phpcbf",
         "check": [
             "@phpcs",

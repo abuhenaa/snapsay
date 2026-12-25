@@ -520,7 +520,7 @@ class UploadService {
 				if ( ! $driver instanceof PresignedUploadStorageInterface ) {
 					throw new UnsupportedCapabilityException( esc_html__( 'Storage driver does not support presigned uploads.', 'snapsay' ) );
 				}
-				$parts = isset( $body['parts'] ) && is_array( $body['parts'] ) ? $body['parts'] : array();
+				$parts  = isset( $body['parts'] ) && is_array( $body['parts'] ) ? $body['parts'] : array();
 				$upload = new MultipartUpload( $temp_key, (string) ( $session['external_upload_id'] ?? '' ), (int) $session['chunk_size'] );
 				$driver->complete_multipart( $upload, $parts );
 				$local_temp_path = $driver->download_to_temp( $temp_key );

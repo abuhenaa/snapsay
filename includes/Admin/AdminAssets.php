@@ -88,15 +88,15 @@ class AdminAssets {
 			$data = apply_filters(
 				Hooks::ADMIN_LOCALIZED_DATA,
 				array(
-					'version'          => SNAPSAY_VERSION,
-					'restBase'         => '/snapsay/v1',
-					'canManage'        => current_user_can( CapabilityManager::CAP_MANAGE ) || current_user_can( 'manage_options' ),
-					'hasWooCommerce'   => class_exists( 'WooCommerce' ),
-					'postTypes'        => $post_types,
-					'storageDrivers'   => $drivers,
-					'adminUrl'         => admin_url( 'admin.php?page=' . AdminMenu::MENU_SLUG ),
-					'phpUploadMax'     => (string) ini_get( 'upload_max_filesize' ),
-					'phpPostMax'       => (string) ini_get( 'post_max_size' ),
+					'version'        => SNAPSAY_VERSION,
+					'restBase'       => '/snapsay/v1',
+					'canManage'      => current_user_can( CapabilityManager::CAP_MANAGE ) || current_user_can( 'manage_options' ),
+					'hasWooCommerce' => class_exists( 'WooCommerce' ),
+					'postTypes'      => $post_types,
+					'storageDrivers' => $drivers,
+					'adminUrl'       => admin_url( 'admin.php?page=' . AdminMenu::MENU_SLUG ),
+					'phpUploadMax'   => (string) ini_get( 'upload_max_filesize' ),
+					'phpPostMax'     => (string) ini_get( 'post_max_size' ),
 				)
 			);
 

@@ -401,7 +401,7 @@ class AdminMediaController extends BaseController {
 
 		$attachable = null;
 		if ( 'comment' === $media->attachable_type && $media->attachable_id > 0 ) {
-			$edit_url = admin_url( sprintf( 'comment.php?action=editcomment&c=%d', $media->attachable_id ) );
+			$edit_url   = admin_url( sprintf( 'comment.php?action=editcomment&c=%d', $media->attachable_id ) );
 			$attachable = array(
 				'type'     => 'comment',
 				'id'       => $media->attachable_id,

@@ -72,7 +72,7 @@ class ImageVariantProcessor implements MediaProcessorInterface {
 			'webp' => 'image/webp',
 			default => 'image/jpeg',
 		};
-		$out_tmp  = rtrim( $ctx->temp_dir, '/\\' ) . '/snapsay_var_out_' . $token . '.' . $out_ext;
+		$out_tmp = rtrim( $ctx->temp_dir, '/\\' ) . '/snapsay_var_out_' . $token . '.' . $out_ext;
 
 		try {
 			$this->copy_stream_to_file( $media, $ctx, $src_tmp );
@@ -205,8 +205,8 @@ class ImageVariantProcessor implements MediaProcessorInterface {
 			throw new \RuntimeException( 'Failed to decode image for thumbnail generation.' );
 		}
 
-		$width  = imagesx( $src );
-		$height = imagesy( $src );
+		$width    = imagesx( $src );
+		$height   = imagesy( $src );
 		$target_w = $width;
 		$target_h = $height;
 

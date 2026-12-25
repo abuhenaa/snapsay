@@ -123,7 +123,7 @@ class CommentMediaPrimer {
 			foreach ( $items as $item ) {
 				$entry['variants'][ $item->id ] = $variants[ $item->id ] ?? array();
 			}
-			$this->local[ $id ]            = $entry;
+			$this->local[ $id ]           = $entry;
 			$to_cache[ 'comment:' . $id ] = $entry;
 		}
 

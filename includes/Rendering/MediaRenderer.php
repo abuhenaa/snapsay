@@ -149,7 +149,7 @@ class MediaRenderer {
 
 		$item_html = array();
 		foreach ( $presented as $item ) {
-			$template    = match ( (string) $item['kind'] ) {
+			$template = match ( (string) $item['kind'] ) {
 				'audio' => 'media-item-audio',
 				'video' => 'media-item-video',
 				default => 'media-item-image',
