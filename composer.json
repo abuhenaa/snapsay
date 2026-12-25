@@ -2,7 +2,7 @@
     "name": "abuhenaa/snapsay",
     "description": "Photo, video, and voice comments and WooCommerce product reviews for WordPress.",
     "type": "wordpress-plugin",
-    "license": "GPL-2.0-or-later",
+    "license": "GPL-3.0-or-later",
     "authors": [
         {
             "name": "Abu Hena",

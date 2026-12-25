@@ -8,8 +8,8 @@
  * Requires PHP:      8.1
  * Author:            Abu Hena
  * Author URI:        https://github.com/abuhenaa
- * License:           GPL-2.0-or-later
- * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
+ * License:           GPL-3.0-or-later
+ * License URI:       https://www.gnu.org/licenses/gpl-3.0.html
  * Text Domain:       snapsay
  * Domain Path:       /languages
  * WC requires at least: 9.0
@@ -55,9 +55,8 @@ if ( file_exists( $snapsay_action_scheduler ) ) {
 add_action(
 	'before_woocommerce_init',
 	static function (): void {
-		if ( class_exists( \Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) {
-			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', SNAPSAY_FILE, true );
-			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', SNAPSAY_FILE, true );
+		if ( class_exists( \Snapsay\WooCommerce\FeatureCompatibility::class ) ) {
+			\Snapsay\WooCommerce\FeatureCompatibility::declare_all( SNAPSAY_FILE );
 		}
 	}
 );

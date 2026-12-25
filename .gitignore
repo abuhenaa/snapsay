@@ -2,6 +2,7 @@
 /vendor-prefixed/
 /node_modules/
 /build/
+/dist/
 /.phpunit.result.cache
 /playwright-report/
 /test-results/

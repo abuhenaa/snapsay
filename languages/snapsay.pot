@@ -1,0 +1,867 @@
+# Copyright (C) 2026 Abu Hena
+# This file is distributed under the GPL-3.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Snapsay - Photo, Video & Voice Comments and Reviews for WooCommerce 1.0.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/snapsay\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-24T16:20:13+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: snapsay\n"
+
+#. Plugin Name of the plugin
+#: snapsay.php
+msgid "Snapsay - Photo, Video & Voice Comments and Reviews for WooCommerce"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: snapsay.php
+msgid "https://github.com/abuhenaa/snapsay"
+msgstr ""
+
+#. Description of the plugin
+#: snapsay.php
+msgid "Add photo, voice, and video comments and WooCommerce product reviews with in-browser recording, chunked uploads, and hardened media moderation."
+msgstr ""
+
+#. Author of the plugin
+#: snapsay.php
+msgid "Abu Hena"
+msgstr ""
+
+#. Author URI of the plugin
+#: snapsay.php
+msgid "https://github.com/abuhenaa"
+msgstr ""
+
+#: includes/Abilities/AbilitiesRegistrar.php:68
+msgid "Snapsay Media"
+msgstr ""
+
+#: includes/Abilities/AbilitiesRegistrar.php:69
+msgid "Inspect and moderate photos, voice notes, and videos attached to comments and reviews."
+msgstr ""
+
+#: includes/Abilities/AbilitiesRegistrar.php:89
+msgid "List Comment & Review Media"
+msgstr ""
+
+#: includes/Abilities/AbilitiesRegistrar.php:90
+msgid "Return a paginated list of Snapsay media attachments filtered by status, kind, or visibility."
+msgstr ""
+
+#: includes/Abilities/AbilitiesRegistrar.php:164
+msgid "Get Media Statistics"
+msgstr ""
+
+#: includes/Abilities/AbilitiesRegistrar.php:165
+msgid "Return summary counts and total storage bytes for Snapsay media attachments."
+msgstr ""
+
+#: includes/Abilities/AbilitiesRegistrar.php:196
+msgid "Set Media Visibility"
+msgstr ""
+
+#: includes/Abilities/AbilitiesRegistrar.php:197
+msgid "Hide or unhide a specific media item without altering its parent comment text."
+msgstr ""
+
+#: includes/Abilities/AbilitiesRegistrar.php:251
+msgid "Purge Media Item"
+msgstr ""
+
+#: includes/Abilities/AbilitiesRegistrar.php:252
+msgid "Permanently delete a media item, its variants, and all physical storage files."
+msgstr ""
+
+#: includes/Admin/CommentsMediaColumn.php:53
+msgid "Media"
+msgstr ""
+
+#. translators: %d: photo count
+#: includes/Admin/CommentsMediaColumn.php:92
+#, php-format
+msgid "%d photo"
+msgid_plural "%d photos"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: voice clip count
+#: includes/Admin/CommentsMediaColumn.php:99
+#, php-format
+msgid "%d voice"
+msgid_plural "%d voice"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: video clip count
+#: includes/Admin/CommentsMediaColumn.php:106
+#, php-format
+msgid "%d video"
+msgid_plural "%d videos"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/Admin/Menu/AdminMenu.php:52
+msgid "Snapsay Media Moderation"
+msgstr ""
+
+#: includes/Admin/Menu/AdminMenu.php:53
+#: includes/Health/SiteHealthChecks.php:304
+msgid "Snapsay"
+msgstr ""
+
+#: includes/Admin/Menu/AdminMenu.php:63
+msgid "Moderation Inbox"
+msgstr ""
+
+#: includes/Admin/Menu/AdminMenu.php:64
+msgid "Moderation"
+msgstr ""
+
+#: includes/Admin/Menu/AdminMenu.php:75
+msgid "Settings"
+msgstr ""
+
+#: includes/Admin/Menu/AdminMenu.php:81
+msgid "Health & Tools"
+msgstr ""
+
+#: includes/Api/AdminHealthController.php:60
+msgid "You do not have permission to view Snapsay diagnostics."
+msgstr ""
+
+#: includes/Api/AdminMediaController.php:212
+msgid "You do not have permission to moderate media."
+msgstr ""
+
+#: includes/Api/AdminMediaController.php:269
+#: includes/Api/MediaStreamController.php:126
+#: includes/Moderation/ModerationService.php:54
+#: includes/Moderation/ModerationService.php:99
+#: includes/Moderation/ModerationService.php:132
+msgid "Media item not found."
+msgstr ""
+
+#: includes/Api/AdminSettingsController.php:68
+msgid "You do not have permission to manage Snapsay settings."
+msgstr ""
+
+#: includes/Api/AdminSettingsController.php:94
+msgid "Settings payload must be a JSON object."
+msgstr ""
+
+#: includes/Api/AdminStatsController.php:62
+msgid "You do not have permission to view Snapsay stats."
+msgstr ""
+
+#: includes/Api/AdminToolsController.php:75
+msgid "You do not have permission to run maintenance tools."
+msgstr ""
+
+#: includes/Api/AdminToolsController.php:101
+msgid "Unknown maintenance tool."
+msgstr ""
+
+#: includes/Api/BaseController.php:69
+msgid "Media storage is temporarily unavailable. Please retry shortly."
+msgstr ""
+
+#: includes/Api/BaseController.php:77
+msgid "Failed to persist media file to storage."
+msgstr ""
+
+#: includes/Api/BaseController.php:84
+msgid "An unexpected server error occurred."
+msgstr ""
+
+#: includes/Api/MediaStreamController.php:103
+msgid "A valid signed stream URL or moderation permission is required."
+msgstr ""
+
+#: includes/Api/MediaStreamController.php:133
+msgid "Stream signature is expired or invalid."
+msgstr ""
+
+#: includes/Api/MediaStreamController.php:151
+msgid "Requested media variant is not available."
+msgstr ""
+
+#: includes/Api/StagedMediaController.php:78
+msgid "Missing X-Snapsay-Claim-Token header."
+msgstr ""
+
+#: includes/Api/UploadSessionController.php:190
+msgid "Missing upload ticket."
+msgstr ""
+
+#: includes/Api/UploadSessionController.php:209
+msgid "Missing X-Snapsay-Session-Token header."
+msgstr ""
+
+#: includes/Api/UploadSessionController.php:283
+msgid "Uploaded chunk file could not be read."
+msgstr ""
+
+#: includes/Api/UploadSessionController.php:288
+msgid "Failed to read chunk file."
+msgstr ""
+
+#: includes/Api/UploadSessionController.php:298
+msgid "Missing or invalid Upload-Offset."
+msgstr ""
+
+#: includes/Attachable/ClaimService.php:86
+msgid "Too many attachments for one comment."
+msgstr ""
+
+#: includes/Attachable/ClaimService.php:105
+msgid "Attachment token is missing."
+msgstr ""
+
+#: includes/Attachable/ClaimService.php:110
+#: includes/Attachable/ClaimService.php:248
+msgid "Attachment belongs to different content."
+msgstr ""
+
+#: includes/Attachable/ClaimService.php:114
+msgid "The same attachment was submitted twice."
+msgstr ""
+
+#: includes/Attachable/ClaimService.php:148
+msgid "Too many photos attached."
+msgstr ""
+
+#: includes/Attachable/ClaimService.php:151
+msgid "Too many audio or video recordings attached."
+msgstr ""
+
+#: includes/Attachable/ClaimService.php:177
+msgid "An attachment was already submitted or has expired. Please re-add it and try again."
+msgstr ""
+
+#: includes/Attachable/ClaimService.php:239
+msgid "An attachment expired or was already submitted. Please re-add it and try again."
+msgstr ""
+
+#: includes/Attachable/ClaimService.php:256
+msgid "Attachment belongs to another user."
+msgstr ""
+
+#: includes/Attachable/ClaimService.php:272
+msgid "Attachments are not allowed here."
+msgstr ""
+
+#: includes/Attachable/Comment/CommentClaimHandler.php:213
+#: includes/Attachable/Comment/CommentClaimHandler.php:294
+msgid "Attachment error"
+msgstr ""
+
+#: includes/Attachable/Comment/CommentClaimHandler.php:285
+msgid "Your attachments could not be saved. Please try again."
+msgstr ""
+
+#: includes/Attachable/Comment/CommentRestField.php:53
+msgid "Media attached to the comment that the current user may see."
+msgstr ""
+
+#: includes/Attachable/Comment/CommentRestField.php:68
+msgid "Claim tokens of staged Snapsay media to attach to the new comment."
+msgstr ""
+
+#: includes/Compliance/PrivacyEraser.php:62
+#: includes/Compliance/PrivacyExporter.php:57
+msgid "Snapsay Comment & Review Media"
+msgstr ""
+
+#: includes/Compliance/PrivacyEraser.php:133
+msgid "One or more media files could not be removed from storage and will be retried."
+msgstr ""
+
+#: includes/Compliance/PrivacyExporter.php:126
+msgid "Snapsay Media Attachments"
+msgstr ""
+
+#: includes/Compliance/PrivacyExporter.php:127
+msgid "Photos, voice notes, and video clips attached to comments or product reviews."
+msgstr ""
+
+#: includes/Compliance/PrivacyExporter.php:131
+msgid "Media UUID"
+msgstr ""
+
+#: includes/Compliance/PrivacyExporter.php:135
+msgid "Kind"
+msgstr ""
+
+#: includes/Compliance/PrivacyExporter.php:139
+msgid "MIME Type"
+msgstr ""
+
+#: includes/Compliance/PrivacyExporter.php:143
+msgid "Size (bytes)"
+msgstr ""
+
+#: includes/Compliance/PrivacyExporter.php:147
+msgid "Alt Text"
+msgstr ""
+
+#: includes/Compliance/PrivacyExporter.php:151
+msgid "Created (UTC)"
+msgstr ""
+
+#: includes/Delivery/RangeStreamer.php:55
+msgid "Requested byte range is not satisfiable."
+msgstr ""
+
+#: includes/Delivery/RangeStreamer.php:64
+msgid "Malformed byte range header."
+msgstr ""
+
+#: includes/Delivery/RangeStreamer.php:76
+msgid "Empty byte range."
+msgstr ""
+
+#: includes/Delivery/RangeStreamer.php:88
+msgid "Suffix byte range must be positive."
+msgstr ""
+
+#: includes/Delivery/RangeStreamer.php:104
+msgid "Requested byte range is out of bounds."
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:106
+#: includes/Frontend/FormFieldInjector.php:131
+msgid "Photo"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:107
+#: includes/Frontend/FormFieldInjector.php:137
+msgid "Voice"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:108
+#: includes/Frontend/FormFieldInjector.php:143
+msgid "Video"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:109
+msgid "or upload audio"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:110
+msgid "or upload video"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:111
+msgid "Record"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:112
+msgid "Stop"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:113
+#: includes/Frontend/ComposerConfigService.php:144
+msgid "Pause"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:114
+msgid "Resume"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:115
+msgid "Cancel"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:116
+msgid "Attach recording"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:117
+msgid "Re-record"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:118
+msgid "Discard"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:119
+msgid "Flip camera"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:120
+msgid "Add alt text"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:121
+msgid "Save"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:122
+msgid "Describe this photo…"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:123
+msgid "Remove attachment"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:124
+msgid "Move earlier"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:125
+msgid "Move later"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:126
+msgid "Retry upload"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:127
+msgid "Upload from device"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:128
+msgid "Microphone or camera access was blocked. Allow permission in your browser address bar, or upload a file from your device instead."
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:129
+msgid "No microphone or camera was found. You can upload a file from your device instead."
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:130
+msgid "1 voice or video clip per comment — remove the current clip to replace it."
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:131
+msgid "Maximum number of photos attached."
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:132
+msgid "Finishing upload…"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:133
+msgid "Please finish or cancel your recording before submitting."
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:134
+msgid "Please accept the attachment consent checkbox before submitting."
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:135
+msgid "Connection lost — retry upload."
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:136
+msgid "Recording started."
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:137
+msgid "Recording stopped."
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:138
+msgid "10 seconds remaining."
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:139
+msgid "Upload complete."
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:140
+msgid "Close image preview"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:141
+msgid "Previous image"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:142
+msgid "Next image"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:143
+msgid "Play"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:145
+msgid "Playback speed"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:146
+msgid "Audio playback position"
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:147
+msgid "This video format is not supported by your browser."
+msgstr ""
+
+#: includes/Frontend/ComposerConfigService.php:148
+#: templates/media-item-video.php:33
+msgid "Download video"
+msgstr ""
+
+#: includes/Frontend/FormFieldInjector.php:150
+msgid "Attach media to your comment"
+msgstr ""
+
+#: includes/Health/SiteHealthChecks.php:54
+msgid "Snapsay Private Media Zone Protection"
+msgstr ""
+
+#: includes/Health/SiteHealthChecks.php:58
+msgid "Snapsay Image Sanitizer Engine"
+msgstr ""
+
+#: includes/Health/SiteHealthChecks.php:86
+msgid "Private Zone HTTP Protection"
+msgstr ""
+
+#: includes/Health/SiteHealthChecks.php:93
+msgid "Private media is stored in custom SNAPSAY_PRIVATE_DIR outside the default uploads path."
+msgstr ""
+
+#: includes/Health/SiteHealthChecks.php:117
+msgid "Could not write a temporary probe file into the private uploads directory."
+msgstr ""
+
+#: includes/Health/SiteHealthChecks.php:118
+msgid "Verify filesystem write permissions on wp-content/uploads/."
+msgstr ""
+
+#: includes/Health/SiteHealthChecks.php:141
+msgid "Loopback HTTP check could not complete on this host. If you use Nginx, confirm direct access to the private directory is blocked."
+msgstr ""
+
+#: includes/Health/SiteHealthChecks.php:152
+msgid "Your server served a file directly from the Snapsay private zone (HTTP 200). Pending or hidden media may be directly accessible on Nginx servers that ignore .htaccess."
+msgstr ""
+
+#. translators: %d: HTTP status code returned by probe
+#: includes/Health/SiteHealthChecks.php:163
+#, php-format
+msgid "Direct HTTP access to the private media zone is blocked (HTTP %d)."
+msgstr ""
+
+#: includes/Health/SiteHealthChecks.php:180
+msgid "HTTPS / Secure Context"
+msgstr ""
+
+#: includes/Health/SiteHealthChecks.php:183
+msgid "Your site uses HTTPS. Live voice and video recording is supported in modern browsers."
+msgstr ""
+
+#: includes/Health/SiteHealthChecks.php:184
+msgid "Site is not using HTTPS. Browsers disable microphone and camera recording on non-HTTPS origins; file upload still works."
+msgstr ""
+
+#: includes/Health/SiteHealthChecks.php:185
+msgid "Enable SSL/HTTPS on your site to unlock live browser recording."
+msgstr ""
+
+#: includes/Health/SiteHealthChecks.php:201
+#: includes/Health/SiteHealthChecks.php:211
+#: includes/Health/SiteHealthChecks.php:220
+msgid "Image Sanitizer Engine"
+msgstr ""
+
+#: includes/Health/SiteHealthChecks.php:203
+msgid "Imagick is active (EXIF stripping, auto-orientation, animated GIF & WebP support)."
+msgstr ""
+
+#: includes/Health/SiteHealthChecks.php:213
+msgid "PHP GD is active (mandatory image re-encoding and EXIF orientation enabled)."
+msgstr ""
+
+#: includes/Health/SiteHealthChecks.php:222
+msgid "Neither Imagick nor GD is installed. Snapsay refuses raw image uploads for security until an image library is enabled."
+msgstr ""
+
+#: includes/Health/SiteHealthChecks.php:223
+msgid "Enable the PHP imagick or gd extension in your hosting control panel."
+msgstr ""
+
+#: includes/Health/SiteHealthChecks.php:239
+msgid "Chunked Upload Negotiation"
+msgstr ""
+
+#. translators: 1: chunk size KB, 2: upload_max_filesize, 3: post_max_size
+#: includes/Health/SiteHealthChecks.php:243
+#, php-format
+msgid "Negotiated chunk size: %1$d KB (PHP upload_max_filesize=%2$s, post_max_size=%3$s)."
+msgstr ""
+
+#: includes/Health/SiteHealthChecks.php:262
+msgid "Background Job Queue"
+msgstr ""
+
+#: includes/Health/SiteHealthChecks.php:265
+msgid "Action Scheduler is active for thumbnail generation, zone moves, and cleanup."
+msgstr ""
+
+#: includes/Health/SiteHealthChecks.php:266
+msgid "Action Scheduler is unavailable; running on WP-Cron fallback."
+msgstr ""
+
+#: includes/Moderation/ModerationService.php:163
+msgid "Invalid bulk moderation action."
+msgstr ""
+
+#: includes/Moderation/ModerationService.php:170
+msgid "Bulk action accepts between 1 and 50 media UUIDs."
+msgstr ""
+
+#: includes/Policy/Providers/CommentsOpenPolicy.php:47
+msgid "Comments are closed for this item."
+msgstr ""
+
+#: includes/Policy/Providers/GuestPolicy.php:57
+msgid "Please log in to attach photos, voice notes, or videos."
+msgstr ""
+
+#: includes/Policy/Providers/PostTypePolicy.php:58
+msgid "Uploads are not available for this content."
+msgstr ""
+
+#: includes/Policy/Providers/PostTypePolicy.php:66
+msgid "Multimedia attachments are not enabled for this content type."
+msgstr ""
+
+#: includes/Policy/Providers/SettingsPolicy.php:64
+msgid "Multimedia attachments are currently disabled."
+msgstr ""
+
+#: includes/Policy/UploadPolicyEvaluator.php:100
+msgid "Media uploads are not allowed in this context."
+msgstr ""
+
+#: includes/Policy/UploadPolicyEvaluator.php:115
+msgid "This media type is disabled for this form."
+msgstr ""
+
+#: includes/Policy/UploadPolicyEvaluator.php:123
+msgid "File exceeds the maximum allowed size for this site."
+msgstr ""
+
+#: includes/Policy/UploadPolicyEvaluator.php:131
+msgid "Media duration exceeds the maximum allowed length."
+msgstr ""
+
+#: includes/Upload/ChunkWriter.php:81
+msgid "Chunk payload cannot be empty."
+msgstr ""
+
+#: includes/Upload/ChunkWriter.php:87
+msgid "Chunk checksum verification failed."
+msgstr ""
+
+#: includes/Upload/ChunkWriter.php:113
+msgid "Upload offset does not match server progress."
+msgstr ""
+
+#: includes/Upload/TokenService.php:75
+msgid "Upload ticket does not match this session."
+msgstr ""
+
+#: includes/Upload/TokenService.php:162
+msgid "Claim token is malformed."
+msgstr ""
+
+#: includes/Upload/TokenService.php:166
+msgid "Claim token owner mismatch."
+msgstr ""
+
+#: includes/Upload/TokenService.php:257
+msgid "Invalid token format."
+msgstr ""
+
+#: includes/Upload/TokenService.php:262
+msgid "Invalid token signature."
+msgstr ""
+
+#: includes/Upload/TokenService.php:267
+msgid "Corrupted token payload."
+msgstr ""
+
+#: includes/Upload/TokenService.php:272
+msgid "Malformed token payload."
+msgstr ""
+
+#: includes/Upload/TokenService.php:277
+msgid "Token has expired. Please reload and try again."
+msgstr ""
+
+#: includes/Upload/UploadQuotaChecker.php:64
+msgid "Too many upload attempts from your connection. Please try again later."
+msgstr ""
+
+#: includes/Upload/UploadQuotaChecker.php:69
+msgid "Hourly upload bandwidth limit reached. Please try again later."
+msgstr ""
+
+#: includes/Upload/UploadQuotaChecker.php:81
+msgid "You have too many uploads in progress. Please wait for current uploads to finish."
+msgstr ""
+
+#: includes/Upload/UploadQuotaChecker.php:93
+msgid "You have too many unsubmitted media items. Please submit or remove existing attachments first."
+msgstr ""
+
+#: includes/Upload/UploadQuotaChecker.php:103
+msgid "Site media storage limit has been reached."
+msgstr ""
+
+#: includes/Upload/UploadService.php:127
+msgid "Media uploads are not allowed here."
+msgstr ""
+
+#: includes/Upload/UploadService.php:219
+msgid "Invalid media kind."
+msgstr ""
+
+#: includes/Upload/UploadService.php:222
+msgid "Invalid media source."
+msgstr ""
+
+#: includes/Upload/UploadService.php:225
+msgid "File size must be greater than zero."
+msgstr ""
+
+#: includes/Upload/UploadService.php:352
+msgid "This upload session does not use presigned cloud parts."
+msgstr ""
+
+#: includes/Upload/UploadService.php:357
+msgid "Active storage driver does not support presigned uploads."
+msgstr ""
+
+#: includes/Upload/UploadService.php:362
+msgid "Provide between 1 and 50 valid part numbers."
+msgstr ""
+
+#: includes/Upload/UploadService.php:407
+msgid "Session expects presigned cloud parts."
+msgstr ""
+
+#: includes/Upload/UploadService.php:415
+msgid "Chunk offset and length must be valid."
+msgstr ""
+
+#: includes/Upload/UploadService.php:421
+msgid "Chunk exceeds negotiated chunk size."
+msgstr ""
+
+#: includes/Upload/UploadService.php:430
+msgid "Chunk exceeds declared file size."
+msgstr ""
+
+#: includes/Upload/UploadService.php:442
+msgid "Non-final upload chunk is smaller than the minimum chunk size."
+msgstr ""
+
+#: includes/Upload/UploadService.php:498
+msgid "Upload session is incomplete, expired, or already being finalized."
+msgstr ""
+
+#: includes/Upload/UploadService.php:521
+msgid "Storage driver does not support presigned uploads."
+msgstr ""
+
+#: includes/Upload/UploadService.php:819
+msgid "Upload session not found."
+msgstr ""
+
+#: includes/Upload/UploadService.php:823
+msgid "Invalid upload session token."
+msgstr ""
+
+#: includes/Upload/UploadService.php:829
+msgid "Upload session belongs to another user."
+msgstr ""
+
+#: includes/Upload/UploadService.php:834
+msgid "Upload session belongs to another guest."
+msgstr ""
+
+#: includes/Upload/UploadService.php:856
+msgid "Claim token does not match media item."
+msgstr ""
+
+#: includes/Upload/UploadService.php:861
+msgid "Staged media item not found."
+msgstr ""
+
+#: includes/Upload/UploadService.php:865
+msgid "Media item can no longer be modified."
+msgstr ""
+
+#: includes/Upload/UploadService.php:881
+msgid "Upload session is no longer open."
+msgstr ""
+
+#: includes/Upload/UploadService.php:886
+msgid "Upload session has expired."
+msgstr ""
+
+#: includes/Upload/UploadService.php:905
+msgid "Upload is not permitted."
+msgstr ""
+
+#. translators: %d: total approved reviews
+#: includes/WooCommerce/ReviewMediaFilter.php:177
+#, php-format
+msgid "All reviews (%d)"
+msgstr ""
+
+#. translators: %d: reviews with photos
+#: includes/WooCommerce/ReviewMediaFilter.php:189
+#, php-format
+msgid "With photos (%d)"
+msgstr ""
+
+#. translators: %d: reviews with video
+#: includes/WooCommerce/ReviewMediaFilter.php:201
+#, php-format
+msgid "With video (%d)"
+msgstr ""
+
+#. translators: %d: reviews with voice notes
+#: includes/WooCommerce/ReviewMediaFilter.php:213
+#, php-format
+msgid "With voice (%d)"
+msgstr ""
+
+#: includes/WooCommerce/ReviewMediaFilter.php:236
+msgid "Filter product reviews by media"
+msgstr ""
+
+#: includes/WooCommerce/VerifiedOwnerPolicy.php:64
+msgid "Only verified buyers can attach media to reviews. Please log in to verify your purchase."
+msgstr ""
+
+#: includes/WooCommerce/VerifiedOwnerPolicy.php:71
+msgid "Only verified buyers can attach media to reviews."
+msgstr ""
+
+#: templates/media-item-audio.php:29
+msgid "Download audio"
+msgstr ""
+
+#: templates/media-item-audio.php:35
+#: templates/media-item-image.php:32
+#: templates/media-item-video.php:36
+msgid "Hidden"
+msgstr ""
+
+#: templates/media-item-audio.php:35
+#: templates/media-item-image.php:32
+#: templates/media-item-video.php:36
+msgid "Pending moderation"
+msgstr ""
