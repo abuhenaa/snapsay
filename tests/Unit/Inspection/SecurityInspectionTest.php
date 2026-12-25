@@ -204,4 +204,173 @@ final class SecurityInspectionTest extends TestCase {
 		$this->assertSame( 24, $result->width );
 		$this->assertSame( 16, $result->height );
 	}
+
+	public function test_media_probe_accepts_fragmented_mp4_audio_and_video_and_blocks_smuggling(): void {
+		$core_getid3 = dirname( __DIR__, 6 ) . '/wp-includes/ID3/getid3.php';
+		if ( ! class_exists( '\getID3' ) && is_file( $core_getid3 ) ) {
+			require_once $core_getid3;
+		}
+		if ( ! class_exists( '\getID3' ) ) {
+			$this->markTestSkipped( 'WordPress Core getID3 is required for MediaProbe integration test.' );
+		}
+
+		$probe = new MediaProbe();
+
+		// 1. Fragmented MP4 audio-only (Chrome MediaRecorder audio/mp4;codecs=opus style).
+		$audio_path = $this->temp_dir . '/voice.part';
+		file_put_contents( $audio_path, $this->build_fmp4_fixture( true, false, 0, 0, 48000, 960, 150 ) );
+
+		$audio_res = $probe->probe( $audio_path, 'audio', 'video/mp4' );
+		$this->assertSame( 'audio/mp4', $audio_res['mime'] );
+		$this->assertSame( 3000, $audio_res['duration_ms'] );
+		$this->assertNull( $audio_res['width'] );
+
+		// 2. Fragmented MP4 video + audio (Chrome MediaRecorder video/mp4 style).
+		$video_path = $this->temp_dir . '/clip.part';
+		file_put_contents( $video_path, $this->build_fmp4_fixture( true, true, 1280, 720, 30000, 1000, 60 ) );
+
+		$video_res = $probe->probe( $video_path, 'video', 'video/mp4' );
+		$this->assertSame( 'video/mp4', $video_res['mime'] );
+		$this->assertSame( 1280, $video_res['width'] );
+		$this->assertSame( 720, $video_res['height'] );
+		$this->assertSame( 2000, $video_res['duration_ms'] );
+
+		// 3. Smuggled video-in-audio must still be rejected.
+		try {
+			$probe->probe( $video_path, 'audio', 'video/mp4' );
+			$this->fail( 'Expected video-in-audio rejection.' );
+		} catch ( DomainValidationException $e ) {
+			$this->assertSame( 'snapsay_video_in_audio', $e->error_code );
+		}
+
+		// 4. Chromium MediaRecorder version-1 (64-bit) mvhd/mdhd/tkhd fragmented MP4 audio
+		// (includes Chrome's small non-zero mdhd priming duration of 277 ticks alongside moof fragments).
+		$chrome_v1 = $this->temp_dir . '/chrome-v1-voice.part';
+		file_put_contents( $chrome_v1, $this->build_fmp4_fixture( true, false, 0, 0, 48000, 1024, 150, 1, 277 ) );
+
+		$v1_res = $probe->probe( $chrome_v1, 'audio', 'video/mp4' );
+		$this->assertSame( 'audio/mp4', $v1_res['mime'] );
+		$this->assertSame( 3200, $v1_res['duration_ms'] );
+
+		// 5. Genuinely corrupt zero-timescale MP4 must still be rejected.
+		$corrupt_path = $this->temp_dir . '/zero-scale.part';
+		file_put_contents( $corrupt_path, $this->build_fmp4_fixture( true, false, 0, 0, 0, 960, 10, 0 ) );
+
+		try {
+			$probe->probe( $corrupt_path, 'audio', 'video/mp4' );
+			$this->fail( 'Expected corrupt zero-timescale MP4 rejection.' );
+		} catch ( DomainValidationException $e ) {
+			$this->assertSame( 'snapsay_invalid_media', $e->error_code );
+		}
+	}
+
+	/**
+	 * Build a minimal spec-valid ISO BMFF fragmented MP4 binary fixture.
+	 *
+	 * @param bool $with_audio       Include a soun track (Opus).
+	 * @param bool $with_video       Include a vide track (avc1).
+	 * @param int  $width            Video width.
+	 * @param int  $height           Video height.
+	 * @param int  $timescale        Track timescale.
+	 * @param int  $sample_duration  Ticks per sample.
+	 * @param int  $sample_count     Samples in the fragment trun.
+	 * @param int  $box_version      0 (32-bit timestamps) or 1 (64-bit timestamps, Chrome MediaRecorder).
+	 * @param int  $mdhd_duration    Initial mdhd duration ticks (Chrome writes a tiny priming value on audio).
+	 * @return string
+	 */
+	private function build_fmp4_fixture(
+		bool $with_audio,
+		bool $with_video,
+		int $width,
+		int $height,
+		int $timescale,
+		int $sample_duration,
+		int $sample_count,
+		int $box_version = 0,
+		int $mdhd_duration = 0
+	): string {
+		$box = static fn( string $type, string $payload ): string => pack( 'N', strlen( $payload ) + 8 ) . $type . $payload;
+
+		$ftyp = $box( 'ftyp', 'iso5' . pack( 'N', 512 ) . 'iso5iso6mp41' );
+
+		$mvhd_head = 1 === $box_version
+			? pack( 'C4NNNNNN', 1, 0, 0, 0, 0, 3800000000, 0, 3800000000, 1000, 0 ) . pack( 'N', 0 )
+			: pack( 'C4NNNN', 0, 0, 0, 0, 0, 0, 1000, 0 );
+
+		// mvhd with duration=0 (typical for fragmented MP4).
+		$mvhd = $box(
+			'mvhd',
+			$mvhd_head
+			. pack( 'Nn', 0x00010000, 0x0100 )
+			. str_repeat( "\x00", 10 )
+			. pack( 'N9', 0x00010000, 0, 0, 0, 0x00010000, 0, 0, 0, 0x40000000 )
+			. str_repeat( "\x00", 24 )
+			. pack( 'N', 3 )
+		);
+
+		$traks    = '';
+		$track_id = 1;
+		$frag_tid = 1;
+
+		if ( $with_video ) {
+			$tkhd_head = 1 === $box_version
+				? pack( 'C4NNNNNNNN', 1, 0, 0, 3, 0, 3800000000, 0, 3800000000, $track_id, 0, 0, 0 )
+				: pack( 'C4NNNNN', 0, 0, 0, 3, 0, 0, $track_id, 0, 0 );
+			$tkhd      = $box(
+				'tkhd',
+				$tkhd_head
+				. str_repeat( "\x00", 8 )
+				. pack( 'nnnn', 0, 0, 0, 0 )
+				. pack( 'N9', 0x00010000, 0, 0, 0, 0x00010000, 0, 0, 0, 0x40000000 )
+				. pack( 'NN', $width << 16, $height << 16 )
+			);
+			$mdhd      = 1 === $box_version
+				? $box( 'mdhd', pack( 'C4NNNNNNNnn', 1, 0, 0, 0, 0, 3800000000, 0, 3800000000, $timescale, 0, 0, 0, 0 ) )
+				: $box( 'mdhd', pack( 'C4NNNNnn', 0, 0, 0, 0, 0, 0, $timescale, 0, 0, 0 ) );
+			$hdlr      = $box( 'hdlr', pack( 'C4N', 0, 0, 0, 0, 0 ) . 'vide' . str_repeat( "\x00", 12 ) . "VideoHandler\x00" );
+			$mdia      = $box( 'mdia', $mdhd . $hdlr );
+			$traks    .= $box( 'trak', $tkhd . $mdia );
+			$frag_tid  = $track_id;
+			++$track_id;
+		}
+
+		if ( $with_audio ) {
+			$tkhd_head = 1 === $box_version
+				? pack( 'C4NNNNNNNN', 1, 0, 0, 3, 0, 3800000000, 0, 3800000000, $track_id, 0, 0, 0 )
+				: pack( 'C4NNNNN', 0, 0, 0, 3, 0, 0, $track_id, 0, 0 );
+			$tkhd      = $box(
+				'tkhd',
+				$tkhd_head
+				. str_repeat( "\x00", 8 )
+				. pack( 'nnnn', 0, 0, 0x0100, 0 )
+				. pack( 'N9', 0x00010000, 0, 0, 0, 0x00010000, 0, 0, 0, 0x40000000 )
+				. pack( 'NN', 0, 0 )
+			);
+			$mdhd      = 1 === $box_version
+				? $box( 'mdhd', pack( 'C4NNNNNNNnn', 1, 0, 0, 0, 0, 3800000000, 0, 3800000000, $timescale, 0, $mdhd_duration, 0, 0 ) )
+				: $box( 'mdhd', pack( 'C4NNNNnn', 0, 0, 0, 0, 0, 0, $timescale, $mdhd_duration, 0, 0 ) );
+			$hdlr      = $box( 'hdlr', pack( 'C4N', 0, 0, 0, 0, 0 ) . 'soun' . str_repeat( "\x00", 12 ) . "SoundHandler\x00" );
+			$opus      = $box( 'Opus', str_repeat( "\x00", 28 ) );
+			$stsd      = $box( 'stsd', pack( 'C4N', 0, 0, 0, 0, 1 ) . $opus );
+			$stbl      = $box( 'stbl', $stsd );
+			$minf      = $box( 'minf', $stbl );
+			$mdia      = $box( 'mdia', $mdhd . $hdlr . $minf );
+			$traks    .= $box( 'trak', $tkhd . $mdia );
+			if ( ! $with_video ) {
+				$frag_tid = $track_id;
+			}
+		}
+
+		$moov = $box( 'moov', $mvhd . $traks );
+
+		// Fragment box (moof) with mfhd + traf(tfhd with default_sample_duration + trun).
+		$mfhd = $box( 'mfhd', pack( 'C4N', 0, 0, 0, 0, 1 ) );
+		$tfhd = $box( 'tfhd', pack( 'C4NN', 0, 0, 0, 0x08, $frag_tid, $sample_duration ) );
+		$trun = $box( 'trun', pack( 'C4N', 0, 0, 0, 0, $sample_count ) );
+		$traf = $box( 'traf', $tfhd . $trun );
+		$moof = $box( 'moof', $mfhd . $traf );
+		$mdat = $box( 'mdat', str_repeat( "\x00", 32 ) );
+
+		return $ftyp . $moov . $moof . $mdat;
+	}
 }
