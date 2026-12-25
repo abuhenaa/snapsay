@@ -13,11 +13,15 @@ use Snapsay\Audit\EventRepository;
 use Snapsay\Contracts\EventLoggerInterface;
 use Snapsay\Contracts\SettingsServiceInterface;
 use Snapsay\Core\Container;
+use Snapsay\Core\Hooks;
 use Snapsay\Core\ServiceProvider;
+use Snapsay\Media\MediaLifecycleService;
 use Snapsay\Media\MediaRepository;
 use Snapsay\Media\VariantRepository;
 use Snapsay\Processing\ProcessorRegistry;
 use Snapsay\Queue\Jobs\GenerateVariantsJob;
+use Snapsay\Queue\Jobs\MoveMediaZoneJob;
+use Snapsay\Queue\Jobs\PurgeMediaJob;
 use Snapsay\Storage\Local\PrivateZoneGuard;
 use Snapsay\Storage\StorageKeyFactory;
 use Snapsay\Storage\StorageRegistry;
@@ -56,6 +60,24 @@ final class SchedulerServiceProvider extends ServiceProvider {
 				$c->get( StorageKeyFactory::class ),
 				$c->get( ChunkWriter::class ),
 				$c->get( EventLoggerInterface::class )
+			)
+		);
+
+		$container->singleton(
+			MoveMediaZoneJob::class,
+			static fn( Container $c ): MoveMediaZoneJob => new MoveMediaZoneJob( $c->get( MediaLifecycleService::class ) )
+		);
+
+		$container->singleton(
+			PurgeMediaJob::class,
+			static fn( Container $c ): PurgeMediaJob => new PurgeMediaJob( $c->get( MediaLifecycleService::class ) )
+		);
+
+		$container->singleton(
+			ZoneReconcileJob::class,
+			static fn( Container $c ): ZoneReconcileJob => new ZoneReconcileJob(
+				$c->get( MediaRepository::class ),
+				$c->get( MediaLifecycleService::class )
 			)
 		);
 
@@ -99,6 +121,37 @@ final class SchedulerServiceProvider extends ServiceProvider {
 		);
 
 		add_action(
+			MoveMediaZoneJob::HOOK,
+			static function ( mixed $payload ) use ( $container ): void {
+				if ( is_array( $payload ) ) {
+					/** @var MoveMediaZoneJob $job */
+					$job = $container->get( MoveMediaZoneJob::class );
+					$job->handle( $payload );
+				}
+			}
+		);
+
+		add_action(
+			PurgeMediaJob::HOOK,
+			static function ( mixed $payload ) use ( $container ): void {
+				if ( is_array( $payload ) ) {
+					/** @var PurgeMediaJob $job */
+					$job = $container->get( PurgeMediaJob::class );
+					$job->handle( $payload );
+				}
+			}
+		);
+
+		add_action(
+			ZoneReconcileJob::HOOK,
+			static function () use ( $container ): void {
+				/** @var ZoneReconcileJob $job */
+				$job = $container->get( ZoneReconcileJob::class );
+				$job->run();
+			}
+		);
+
+		add_action(
 			SessionPruningJob::HOOK,
 			static function () use ( $container ): void {
 				/** @var SessionPruningJob $job */
@@ -116,16 +169,65 @@ final class SchedulerServiceProvider extends ServiceProvider {
 			}
 		);
 
-		// Register recurring maintenance jobs after init (Action Scheduler requirement).
+		// Register recurring maintenance jobs only in admin/cron contexts (avoids 4 lookups on every frontend load).
 		add_action(
 			'init',
 			function (): void {
-				$this->ensure_recurring( OrphanSweepJob::HOOK, HOUR_IN_SECONDS, 'hourly' );
-				$this->ensure_recurring( SessionPruningJob::HOOK, DAY_IN_SECONDS, 'daily' );
-				$this->ensure_recurring( EventPruningJob::HOOK, DAY_IN_SECONDS, 'daily' );
+				if ( is_admin() || wp_doing_cron() ) {
+					$this->schedule_all_recurring();
+				}
 			},
 			20
 		);
+
+		add_action(
+			Hooks::PLUGIN_ACTIVATE,
+			function (): void {
+				if ( did_action( 'init' ) > 0 ) {
+					$this->schedule_all_recurring();
+				}
+			}
+		);
+
+		add_action(
+			Hooks::PLUGIN_DEACTIVATE,
+			function (): void {
+				$this->unschedule_all_recurring();
+			}
+		);
+	}
+
+	/**
+	 * Schedule all 4 recurring maintenance jobs.
+	 *
+	 * @return void
+	 */
+	private function schedule_all_recurring(): void {
+		$this->ensure_recurring( OrphanSweepJob::HOOK, HOUR_IN_SECONDS, 'hourly' );
+		$this->ensure_recurring( ZoneReconcileJob::HOOK, HOUR_IN_SECONDS, 'hourly' );
+		$this->ensure_recurring( SessionPruningJob::HOOK, DAY_IN_SECONDS, 'daily' );
+		$this->ensure_recurring( EventPruningJob::HOOK, DAY_IN_SECONDS, 'daily' );
+	}
+
+	/**
+	 * Unschedule all 4 recurring maintenance jobs on plugin deactivation.
+	 *
+	 * @return void
+	 */
+	private function unschedule_all_recurring(): void {
+		$hooks = array(
+			OrphanSweepJob::HOOK,
+			ZoneReconcileJob::HOOK,
+			SessionPruningJob::HOOK,
+			EventPruningJob::HOOK,
+		);
+
+		foreach ( $hooks as $hook ) {
+			if ( function_exists( 'as_unschedule_all_actions' ) ) {
+				as_unschedule_all_actions( $hook, array(), 'snapsay' );
+			}
+			wp_clear_scheduled_hook( $hook );
+		}
 	}
 
 	/**

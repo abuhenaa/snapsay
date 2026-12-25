@@ -101,6 +101,20 @@ class GenerateVariantsJob {
 					return;
 				}
 
+				$final_zone = $result->storage_zone;
+				if (
+					'ready' === $result->status
+					&& null !== $result->storage_key
+					&& null !== $final_zone
+					&& $final_zone !== $after->storage_zone->value
+				) {
+					$from_zone = \Snapsay\Storage\Zone::tryFrom( $final_zone );
+					if ( null !== $from_zone ) {
+						$driver->move_zone( $result->storage_key, $from_zone, $after->storage_zone );
+						$final_zone = $after->storage_zone->value;
+					}
+				}
+
 				$existing = $this->variants->find_one( $media_id, $variant );
 				$attempts = ( is_array( $existing ) ? (int) ( $existing['attempts'] ?? 0 ) : 0 ) + 1;
 
@@ -116,7 +130,7 @@ class GenerateVariantsJob {
 						'height'         => $result->height,
 						'duration_ms'    => $result->duration_ms,
 						'storage_driver' => $result->storage_driver,
-						'storage_zone'   => $result->storage_zone,
+						'storage_zone'   => $final_zone,
 						'storage_key'    => $result->storage_key,
 						'attempts'       => $attempts,
 						'last_error'     => $result->last_error,

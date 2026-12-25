@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Snapsay\Media;
 
+use Snapsay\Storage\Zone;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -144,6 +146,33 @@ class VariantRepository {
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE media_id = %d AND variant = %s LIMIT 1", $media_id, $variant ), ARRAY_A );
 
 		return is_array( $row ) ? $row : null;
+	}
+
+	/**
+	 * Record the actual storage zone of a physical variant file after a zone move.
+	 *
+	 * @param int    $media_id Media primary key ID.
+	 * @param string $variant  Variant key.
+	 * @param Zone   $zone     New actual zone.
+	 * @return void
+	 */
+	public function set_zone( int $media_id, string $variant, Zone $zone ): void {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->update(
+			$this->table(),
+			array(
+				'storage_zone' => $zone->value,
+				'updated_at'   => gmdate( 'Y-m-d H:i:s' ),
+			),
+			array(
+				'media_id' => $media_id,
+				'variant'  => $variant,
+			),
+			array( '%s', '%s' ),
+			array( '%d', '%s' )
+		);
 	}
 
 	/**
