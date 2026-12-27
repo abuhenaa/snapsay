@@ -72,9 +72,8 @@ function snapsay_uninstall_current_site(): void {
 		$wpdb->query( "DROP TABLE IF EXISTS {$table}" );
 	}
 
-	// Remove denormalized comment meta.
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-	$wpdb->delete( $wpdb->commentmeta, array( 'meta_key' => '_snapsay_media_kinds' ), array( '%s' ) );
+	// Remove denormalized comment meta and invalidate caches.
+	delete_metadata( 'comment', 0, '_snapsay_media_kinds', '', true );
 
 	// Delete options.
 	delete_option( 'snapsay_settings' );

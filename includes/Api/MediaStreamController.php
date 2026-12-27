@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Snapsay\Api;
 
 use Snapsay\Compliance\CapabilityManager;
+use Snapsay\Core\Hooks;
 use Snapsay\Delivery\RangeStreamer;
 use Snapsay\Delivery\SignedUrlService;
 use Snapsay\Media\MediaRepository;
@@ -64,8 +65,8 @@ class MediaStreamController extends BaseController {
 						'variant' => array(
 							'type'              => 'string',
 							'default'           => 'original',
-							'enum'              => self::ALLOWED_VARIANTS,
 							'sanitize_callback' => 'sanitize_key',
+							'validate_callback' => array( $this, 'validate_variant' ),
 						),
 						'exp'     => array(
 							'type'              => 'integer',
@@ -81,6 +82,24 @@ class MediaStreamController extends BaseController {
 				),
 			)
 		);
+	}
+
+	/**
+	 * Validate requested stream variant against core & extension-registered variants.
+	 *
+	 * @param mixed $value Raw variant query param.
+	 * @return bool
+	 */
+	public function validate_variant( mixed $value ): bool {
+		if ( ! is_string( $value ) ) {
+			return false;
+		}
+		$clean   = sanitize_key( $value );
+		$allowed = apply_filters( Hooks::ALLOWED_STREAM_VARIANTS, self::ALLOWED_VARIANTS );
+		if ( ! is_array( $allowed ) ) {
+			$allowed = self::ALLOWED_VARIANTS;
+		}
+		return '' !== $clean && in_array( $clean, $allowed, true );
 	}
 
 	/**

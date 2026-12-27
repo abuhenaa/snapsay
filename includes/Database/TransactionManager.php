@@ -52,8 +52,8 @@ class TransactionManager implements TransactionManagerInterface {
 			}
 		} else {
 			$savepoint = 'snapsay_sp_' . $this->depth;
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$wpdb->query( "SAVEPOINT {$savepoint}" );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->query( $wpdb->prepare( 'SAVEPOINT %i', $savepoint ) );
 		}
 
 		++$this->depth;
@@ -79,8 +79,8 @@ class TransactionManager implements TransactionManagerInterface {
 				$active_queue->flush();
 			} else {
 				$savepoint = 'snapsay_sp_' . $this->depth;
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				$wpdb->query( "RELEASE SAVEPOINT {$savepoint}" );
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->query( $wpdb->prepare( 'RELEASE SAVEPOINT %i', $savepoint ) );
 			}
 
 			return $result;
@@ -96,8 +96,8 @@ class TransactionManager implements TransactionManagerInterface {
 				}
 			} else {
 				$savepoint = 'snapsay_sp_' . $this->depth;
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				$wpdb->query( "ROLLBACK TO SAVEPOINT {$savepoint}" );
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->query( $wpdb->prepare( 'ROLLBACK TO SAVEPOINT %i', $savepoint ) );
 			}
 
 			throw $e;

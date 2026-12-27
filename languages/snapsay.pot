@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-24T16:20:13+00:00\n"
+"POT-Creation-Date: 2026-12-27T11:53:37+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: snapsay\n"
@@ -113,6 +113,7 @@ msgstr ""
 
 #: includes/Admin/Menu/AdminMenu.php:53
 #: includes/Health/SiteHealthChecks.php:304
+#: build/admin/admin.js:41
 msgid "Snapsay"
 msgstr ""
 
@@ -121,14 +122,17 @@ msgid "Moderation Inbox"
 msgstr ""
 
 #: includes/Admin/Menu/AdminMenu.php:64
+#: build/admin/admin.js:41
 msgid "Moderation"
 msgstr ""
 
 #: includes/Admin/Menu/AdminMenu.php:75
+#: build/admin/admin.js:41
 msgid "Settings"
 msgstr ""
 
 #: includes/Admin/Menu/AdminMenu.php:81
+#: build/admin/admin.js:41
 msgid "Health & Tools"
 msgstr ""
 
@@ -141,7 +145,7 @@ msgid "You do not have permission to moderate media."
 msgstr ""
 
 #: includes/Api/AdminMediaController.php:269
-#: includes/Api/MediaStreamController.php:126
+#: includes/Api/MediaStreamController.php:145
 #: includes/Moderation/ModerationService.php:54
 #: includes/Moderation/ModerationService.php:99
 #: includes/Moderation/ModerationService.php:132
@@ -180,15 +184,15 @@ msgstr ""
 msgid "An unexpected server error occurred."
 msgstr ""
 
-#: includes/Api/MediaStreamController.php:103
+#: includes/Api/MediaStreamController.php:122
 msgid "A valid signed stream URL or moderation permission is required."
 msgstr ""
 
-#: includes/Api/MediaStreamController.php:133
+#: includes/Api/MediaStreamController.php:152
 msgid "Stream signature is expired or invalid."
 msgstr ""
 
-#: includes/Api/MediaStreamController.php:151
+#: includes/Api/MediaStreamController.php:170
 msgid "Requested media variant is not available."
 msgstr ""
 
@@ -196,23 +200,23 @@ msgstr ""
 msgid "Missing X-Snapsay-Claim-Token header."
 msgstr ""
 
-#: includes/Api/UploadSessionController.php:190
+#: includes/Api/UploadSessionController.php:197
 msgid "Missing upload ticket."
 msgstr ""
 
-#: includes/Api/UploadSessionController.php:209
+#: includes/Api/UploadSessionController.php:216
 msgid "Missing X-Snapsay-Session-Token header."
 msgstr ""
 
-#: includes/Api/UploadSessionController.php:283
+#: includes/Api/UploadSessionController.php:290
 msgid "Uploaded chunk file could not be read."
 msgstr ""
 
-#: includes/Api/UploadSessionController.php:288
+#: includes/Api/UploadSessionController.php:295
 msgid "Failed to read chunk file."
 msgstr ""
 
-#: includes/Api/UploadSessionController.php:298
+#: includes/Api/UploadSessionController.php:305
 msgid "Missing or invalid Upload-Offset."
 msgstr ""
 
@@ -296,6 +300,7 @@ msgid "Media UUID"
 msgstr ""
 
 #: includes/Compliance/PrivacyExporter.php:135
+#: build/admin/admin.js:41
 msgid "Kind"
 msgstr ""
 
@@ -337,16 +342,19 @@ msgstr ""
 
 #: includes/Frontend/ComposerConfigService.php:106
 #: includes/Frontend/FormFieldInjector.php:131
+#: build/admin/admin.js:41
 msgid "Photo"
 msgstr ""
 
 #: includes/Frontend/ComposerConfigService.php:107
 #: includes/Frontend/FormFieldInjector.php:137
+#: build/admin/admin.js:41
 msgid "Voice"
 msgstr ""
 
 #: includes/Frontend/ComposerConfigService.php:108
 #: includes/Frontend/FormFieldInjector.php:143
+#: build/admin/admin.js:41
 msgid "Video"
 msgstr ""
 
@@ -376,6 +384,7 @@ msgid "Resume"
 msgstr ""
 
 #: includes/Frontend/ComposerConfigService.php:115
+#: build/admin/admin.js:41
 msgid "Cancel"
 msgstr ""
 
@@ -388,6 +397,7 @@ msgid "Re-record"
 msgstr ""
 
 #: includes/Frontend/ComposerConfigService.php:118
+#: build/admin/admin.js:41
 msgid "Discard"
 msgstr ""
 
@@ -504,7 +514,7 @@ msgid "This video format is not supported by your browser."
 msgstr ""
 
 #: includes/Frontend/ComposerConfigService.php:148
-#: templates/media-item-video.php:33
+#: templates/media-item-video.php:38
 msgid "Download video"
 msgstr ""
 
@@ -714,103 +724,103 @@ msgstr ""
 msgid "You have too many unsubmitted media items. Please submit or remove existing attachments first."
 msgstr ""
 
-#: includes/Upload/UploadQuotaChecker.php:103
+#: includes/Upload/UploadQuotaChecker.php:104
 msgid "Site media storage limit has been reached."
 msgstr ""
 
-#: includes/Upload/UploadService.php:127
+#: includes/Upload/UploadService.php:129
 msgid "Media uploads are not allowed here."
 msgstr ""
 
-#: includes/Upload/UploadService.php:219
+#: includes/Upload/UploadService.php:225
 msgid "Invalid media kind."
 msgstr ""
 
-#: includes/Upload/UploadService.php:222
+#: includes/Upload/UploadService.php:228
 msgid "Invalid media source."
 msgstr ""
 
-#: includes/Upload/UploadService.php:225
+#: includes/Upload/UploadService.php:231
 msgid "File size must be greater than zero."
 msgstr ""
 
-#: includes/Upload/UploadService.php:352
+#: includes/Upload/UploadService.php:358
 msgid "This upload session does not use presigned cloud parts."
 msgstr ""
 
-#: includes/Upload/UploadService.php:357
+#: includes/Upload/UploadService.php:363
 msgid "Active storage driver does not support presigned uploads."
 msgstr ""
 
-#: includes/Upload/UploadService.php:362
+#: includes/Upload/UploadService.php:368
 msgid "Provide between 1 and 50 valid part numbers."
 msgstr ""
 
-#: includes/Upload/UploadService.php:407
+#: includes/Upload/UploadService.php:413
 msgid "Session expects presigned cloud parts."
 msgstr ""
 
-#: includes/Upload/UploadService.php:415
+#: includes/Upload/UploadService.php:421
 msgid "Chunk offset and length must be valid."
 msgstr ""
 
-#: includes/Upload/UploadService.php:421
+#: includes/Upload/UploadService.php:427
 msgid "Chunk exceeds negotiated chunk size."
 msgstr ""
 
-#: includes/Upload/UploadService.php:430
+#: includes/Upload/UploadService.php:436
 msgid "Chunk exceeds declared file size."
 msgstr ""
 
-#: includes/Upload/UploadService.php:442
+#: includes/Upload/UploadService.php:448
 msgid "Non-final upload chunk is smaller than the minimum chunk size."
 msgstr ""
 
-#: includes/Upload/UploadService.php:498
+#: includes/Upload/UploadService.php:504
 msgid "Upload session is incomplete, expired, or already being finalized."
 msgstr ""
 
-#: includes/Upload/UploadService.php:521
+#: includes/Upload/UploadService.php:531
 msgid "Storage driver does not support presigned uploads."
 msgstr ""
 
-#: includes/Upload/UploadService.php:819
+#: includes/Upload/UploadService.php:863
 msgid "Upload session not found."
 msgstr ""
 
-#: includes/Upload/UploadService.php:823
+#: includes/Upload/UploadService.php:867
 msgid "Invalid upload session token."
 msgstr ""
 
-#: includes/Upload/UploadService.php:829
+#: includes/Upload/UploadService.php:873
 msgid "Upload session belongs to another user."
 msgstr ""
 
-#: includes/Upload/UploadService.php:834
+#: includes/Upload/UploadService.php:878
 msgid "Upload session belongs to another guest."
 msgstr ""
 
-#: includes/Upload/UploadService.php:856
+#: includes/Upload/UploadService.php:900
 msgid "Claim token does not match media item."
 msgstr ""
 
-#: includes/Upload/UploadService.php:861
+#: includes/Upload/UploadService.php:905
 msgid "Staged media item not found."
 msgstr ""
 
-#: includes/Upload/UploadService.php:865
+#: includes/Upload/UploadService.php:909
 msgid "Media item can no longer be modified."
 msgstr ""
 
-#: includes/Upload/UploadService.php:881
+#: includes/Upload/UploadService.php:925
 msgid "Upload session is no longer open."
 msgstr ""
 
-#: includes/Upload/UploadService.php:886
+#: includes/Upload/UploadService.php:930
 msgid "Upload session has expired."
 msgstr ""
 
-#: includes/Upload/UploadService.php:905
+#: includes/Upload/UploadService.php:949
 msgid "Upload is not permitted."
 msgstr ""
 
@@ -856,12 +866,661 @@ msgstr ""
 
 #: templates/media-item-audio.php:35
 #: templates/media-item-image.php:32
-#: templates/media-item-video.php:36
+#: templates/media-item-video.php:41
+#: build/admin/admin.js:41
 msgid "Hidden"
 msgstr ""
 
 #: templates/media-item-audio.php:35
 #: templates/media-item-image.php:32
-#: templates/media-item-video.php:36
+#: templates/media-item-video.php:41
 msgid "Pending moderation"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Sweep Expired Orphans Now"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Removes expired upload sessions and unclaimed staged files"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Reconcile Storage Zones Now"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Moves files to the zone their comment status requires"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Rebuild Comment Media Meta Index"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Recomputes the review filter index for every comment"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Good"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Recommended"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Critical"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Tool execution failed."
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Automated Diagnostics"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Server checks that keep private media private"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Re-run Checks"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Running checks…"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Maintenance Tools"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Run scheduled jobs on demand"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Running…"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Run"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Failed to load moderation inbox."
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Could not load media details."
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Moderation action completed."
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Action failed. Please try again."
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "updated"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Bulk action failed."
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "No media matches your current filter"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Try clearing the search query or switching media kind back to all."
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Moderation queue is clear"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Attachments from comments held for approval will appear here."
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "No hidden media items"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Items hidden by moderators or AI screening are listed here without deleting the parent comment."
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "No staged uploads in transit"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Temporary uploads waiting for a comment form submission show here until claimed or swept."
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "No attached media yet"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Photos, voice notes, and video clips attached to comments will appear here."
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Media overview"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Total Media"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "photo"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "voice"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "video"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Pending Review"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Awaiting approval"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "All caught up"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Hidden Items"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Not shown on site"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "staged"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Storage Used"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Local + cloud drivers"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "files"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Local disk"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Needs Review"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "All Attached"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Staged"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Filter by media kind"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "All kinds"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Photos"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Search media by UUID or alt text"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Search title or UUID…"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Switch to table view"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Switch to grid view"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Table View"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Grid View"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "selected"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Hide"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Unhide"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Purge Permanently"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Clear"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Reset filters"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Inspect"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Select"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Post / Context"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Zone"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Size"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Created"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Select media item"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Previous"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Next"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Close"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Media Details"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Unhide Media"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Hide Media"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Edit Comment"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Duration"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Dimensions"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Zone (Actual / Desired)"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Driver"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Permanently delete all selected media items?"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Permanently delete this media item and its files?"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "General & Placement"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Capture & Limits"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Permissions & Trust"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Storage & Privacy"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Local WordPress Storage"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Cloudflare R2 / S3-Compatible (s3)"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Bunny Storage + CDN (bunny)"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Standard blog comments"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Pages with comments open"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "WooCommerce product reviews"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Attachment pages"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Custom post type comments"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Settings saved."
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Failed to save settings."
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Loading settings…"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Settings sections"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Core"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Pro Extensions"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Active"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Inactive"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Choose where the media composer appears and how comment submissions are validated"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Enabled post types"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Show photo, voice, and video attachment controls on comment forms for selected post types"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Allow media-only comments"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Let commenters submit photos, voice notes, or video clips without typing body text"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Attachment consent checkbox text"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Require commenters to confirm media publication rights before posting. Leave blank to disable"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Leave blank to disable consent checkbox"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Enable file upload or live browser recording modes and configure per-comment caps (chunked uploads automatically bypass small server caps)"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Photo uploads"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Accept JPEG, PNG, and WebP images with automatic EXIF metadata stripping"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Voice file uploads"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Allow commenters to attach pre-recorded audio files"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Live voice recording"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Enable in-browser microphone recording directly in the comment form"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Video file uploads"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Allow commenters to upload short video files via chunked upload sessions"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Live video recording"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Enable in-browser camera recording inside the comment composer"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Per-comment quotas"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Enforced both in the frontend composer and server-side upload validation"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Max photos / comment"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Max audio duration"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "sec"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Max video duration"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Control who can attach media and which formats automatically route through moderation"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Allow guests to attach media"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Logged-out visitor uploads are stored in the private zone and always held for manual moderation"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "WooCommerce verified owners only"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Restrict product review photo, voice, and video attachments to verified purchasers"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Always hold video comments for moderation"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Keep video attachments in private storage until a moderator approves the comment"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Always hold voice notes for moderation"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Keep audio attachments in private storage until approved in the Moderation queue"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Choose the active storage backend, retention windows, and cleanup behavior"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Active storage driver"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Configure cloud bucket credentials under Cloud Storage before switching away from Local"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Capacity & retention"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Set a soft cap for local disk (0 = unlimited) and background pruning windows"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Local storage soft cap"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Staged orphan TTL"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Audit log retention"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "days"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Delete all Snapsay data on plugin uninstall"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Permanently removes custom tables, plugin settings, and local media files when deleting Snapsay"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Save settings bar"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "You have unsaved changes"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "All changes saved"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Saving…"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Save Settings"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Inspect, hide, or purge media attached to comments and reviews"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Configure placement, capture limits, moderation defaults, and storage"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Server diagnostics and on-demand maintenance jobs"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Snapsay workspace navigation"
+msgstr ""
+
+#: build/admin/admin.js:41
+msgid "Pro"
 msgstr ""

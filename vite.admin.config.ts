@@ -67,6 +67,17 @@ function wpExternalsPlugin(): Plugin {
       }
       return wpVirtualModules[id.slice(prefix.length)];
     },
+    transform(code, id) {
+      if (!id.includes(`${path.sep}src${path.sep}admin${path.sep}`) && !id.includes('/src/admin/')) {
+        return null;
+      }
+      if (!code.includes('@wordpress/i18n')) {
+        return null;
+      }
+      // Preserve wp.i18n.__ calls unmangled in the minified bundle so wp i18n make-pot & WordPress.org GlotPress extract JS strings.
+      const transformed = code.replace(/(?<![.\w$])(__|_x|_n|_nx)\s*\(/g, 'window.wp.i18n.$1(');
+      return { code: transformed, map: null };
+    },
   };
 }
 

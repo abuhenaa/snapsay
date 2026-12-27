@@ -1,10 +1,12 @@
 import { SnapsayApiError, type SnapsayErrorEnvelope } from './errors';
 import type {
   ChunkProgressResponse,
+  CompletedPartDescriptor,
   CompleteSessionResponse,
   ComposerConfigResponse,
   MediaKind,
   MediaSource,
+  PresignedPartDescriptor,
   SessionStatusResponse,
   UploadSessionResponse,
 } from './types';
@@ -119,10 +121,55 @@ export class SnapsayApiClient {
     );
   }
 
+  public async signPresignedParts(
+    sessionUuid: string,
+    sessionToken: string,
+    partNumbers: number[],
+    signal?: AbortSignal,
+  ): Promise<{ parts: PresignedPartDescriptor[] }> {
+    return this.requestJson<{ parts: PresignedPartDescriptor[] }>(
+      `/uploads/sessions/${encodeURIComponent(sessionUuid)}/parts`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Snapsay-Session-Token': sessionToken,
+        },
+        body: JSON.stringify({ part_numbers: partNumbers }),
+        signal,
+      },
+    );
+  }
+
+  public async uploadPresignedPart(
+    url: string,
+    chunk: Blob,
+    signal?: AbortSignal,
+  ): Promise<{ etag: string }> {
+    const res = await this.fetchFn(url, {
+      method: 'PUT',
+      body: chunk,
+      credentials: 'omit',
+      signal,
+    });
+
+    if (!res.ok) {
+      throw new SnapsayApiError(
+        res.status,
+        `presigned_http_${res.status}`,
+        `Direct cloud part upload failed with status ${res.status}`,
+        {},
+      );
+    }
+
+    const rawEtag = res.headers?.get('ETag') ?? res.headers?.get('etag') ?? '';
+    return { etag: rawEtag.trim() };
+  }
+
   public async completeSession(
     sessionUuid: string,
     sessionToken: string,
-    body: { alt_text?: string; waveform_peaks?: number[] | null },
+    body: { alt_text?: string; waveform_peaks?: number[] | null; parts?: CompletedPartDescriptor[] },
     signal?: AbortSignal,
   ): Promise<CompleteSessionResponse> {
     return this.requestJson<CompleteSessionResponse>(

@@ -46,11 +46,17 @@ final class Hooks {
 	public const VARIANT_FAILED           = 'snapsay_variant_failed';
 
 	// Customization Filters.
-	public const ALLOWED_MIME_TYPES = 'snapsay_allowed_mime_types';
-	public const MEDIA_LIMITS       = 'snapsay_media_limits';
-	public const COMPOSER_CONFIG    = 'snapsay_composer_config';
-	public const RENDER_MEDIA_HTML  = 'snapsay_render_media_html';
-	public const MEDIA_URL          = 'snapsay_media_url';
-	public const STAGED_TTL         = 'snapsay_staged_ttl';
-	public const CAN_MODERATE       = 'snapsay_user_can_moderate';
+	public const ALLOWED_MIME_TYPES          = 'snapsay_allowed_mime_types';
+	public const ALLOWED_STREAM_VARIANTS     = 'snapsay_allowed_stream_variants';
+	public const ALLOWED_CONTEXT_TYPES       = 'snapsay_allowed_context_types';
+	public const MEDIA_LIMITS                = 'snapsay_media_limits';
+	public const COMPOSER_CONFIG             = 'snapsay_composer_config';
+	public const PRESIGNED_UPLOAD_KINDS      = 'snapsay_presigned_upload_kinds';
+	public const PRESIGNED_INSPECT_AND_STORE = 'snapsay_presigned_inspect_and_store';
+	public const PRESENT_MEDIA_ITEM          = 'snapsay_present_media_item';
+	public const AFTER_MEDIA_ITEM            = 'snapsay_after_media_item';
+	public const RENDER_MEDIA_HTML           = 'snapsay_render_media_html';
+	public const MEDIA_URL                   = 'snapsay_media_url';
+	public const STAGED_TTL                  = 'snapsay_staged_ttl';
+	public const CAN_MODERATE                = 'snapsay_user_can_moderate';
 }

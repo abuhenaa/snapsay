@@ -247,4 +247,97 @@ describe('SnapsayApiClient and chunked uploader', () => {
     });
     expect(calls.some((c) => c.url.includes('/s-old/complete'))).toBe(false);
   });
+
+  it('completes presigned multipart direct-to-cloud uploads with ETag capture', async () => {
+    const completeBodies: unknown[] = [];
+    const partRequests: Array<{ url: string; credentials?: RequestCredentials }> = [];
+
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+
+      if (url.endsWith('/uploads/sessions') && method === 'POST') {
+        return jsonResponse(
+          {
+            session_uuid: 's-pre',
+            session_token: 'tok-pre',
+            strategy: 'presigned',
+            chunk_size: 4,
+            received_bytes: 0,
+            expires_at: '2030-01-01T00:00:00Z',
+            parts_endpoint: 'https://example.com/wp-json/snapsay/v1/uploads/sessions/s-pre/parts',
+          },
+          201,
+        );
+      }
+
+      if (url.endsWith('/uploads/sessions/s-pre/parts') && method === 'POST') {
+        return jsonResponse({
+          parts: [
+            { part_number: 1, url: 'https://r2.example.com/bucket/tmp?partNumber=1&sig=aaa' },
+            { part_number: 2, url: 'https://r2.example.com/bucket/tmp?partNumber=2&sig=bbb' },
+          ],
+        });
+      }
+
+      if (url.startsWith('https://r2.example.com/') && method === 'PUT') {
+        partRequests.push({ url, credentials: init?.credentials });
+        const partNum = url.includes('partNumber=1') ? '1' : '2';
+        return new Response('', { status: 200, headers: { ETag: `"etag-${partNum}"` } });
+      }
+
+      if (url.endsWith('/uploads/sessions/s-pre/complete') && method === 'POST') {
+        completeBodies.push(JSON.parse(String(init?.body ?? '{}')));
+        return jsonResponse(
+          {
+            uuid: 'm-pre',
+            kind: 'video',
+            source: 'upload',
+            mime_type: 'video/mp4',
+            size_bytes: 7,
+            duration_ms: 3000,
+            width: 1280,
+            height: 720,
+            alt_text: '',
+            waveform_peaks: null,
+            claim_token: 'claim-pre',
+            preview_url: 'https://r2.example.com/signed',
+            thumb_url: null,
+            expires_at: '2030-01-01T00:00:00Z',
+          },
+          201,
+        );
+      }
+
+      return jsonResponse({}, 404);
+    });
+
+    const api = new SnapsayApiClient({
+      restUrl: 'https://example.com/wp-json/snapsay/v1',
+      ajaxUrl: 'https://example.com/wp-admin/admin-ajax.php',
+      fetchImpl: mockFetch as unknown as typeof fetch,
+    });
+
+    const result = await uploadFileInChunks(api, {
+      file: new Blob(['1234567'], { type: 'video/mp4' }),
+      kind: 'video',
+      source: 'upload',
+      contextType: 'post',
+      contextId: 10,
+      uploadTicket: 'ticket-pre',
+      backoffBaseMs: 1,
+    });
+
+    expect(result.uuid).toBe('m-pre');
+    expect(partRequests).toHaveLength(2);
+    expect(partRequests.every((r) => r.credentials === 'omit')).toBe(true);
+    expect(completeBodies[0]).toEqual({
+      alt_text: '',
+      waveform_peaks: null,
+      parts: [
+        { part_number: 1, etag: '"etag-1"' },
+        { part_number: 2, etag: '"etag-2"' },
+      ],
+    });
+  });
 });

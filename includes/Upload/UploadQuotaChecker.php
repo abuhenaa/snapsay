@@ -93,8 +93,9 @@ class UploadQuotaChecker {
 			throw new RateLimitException( 300, esc_html__( 'You have too many unsubmitted media items. Please submit or remove existing attachments first.', 'snapsay' ) );
 		}
 
-		$max_local_mb = (int) $this->settings->get( 'max_local_storage_mb', 0 );
-		if ( $max_local_mb > 0 ) {
+		$active_driver = (string) $this->settings->get( 'storage_driver', 'local' );
+		$max_local_mb  = (int) $this->settings->get( 'max_local_storage_mb', 0 );
+		if ( 'local' === $active_driver && $max_local_mb > 0 ) {
 			$cap_bytes = $max_local_mb * 1048576;
 			$used      = $this->media->total_storage_bytes( 'local' );
 			if ( ( $used + $declared_size ) > $cap_bytes ) {

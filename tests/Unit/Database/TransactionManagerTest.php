@@ -36,6 +36,13 @@ final class TransactionManagerTest extends TestCase {
 				$this->log = &$log;
 			}
 
+			public function prepare( string $query, mixed ...$args ): string {
+				foreach ( $args as $arg ) {
+					$query = preg_replace( '/%i/', '`' . (string) $arg . '`', $query, 1 ) ?? $query;
+				}
+				return $query;
+			}
+
 			public function query( string $sql ): int {
 				$this->log[] = $sql;
 				return 1;
@@ -109,8 +116,8 @@ final class TransactionManagerTest extends TestCase {
 		$this->assertSame(
 			array(
 				'START TRANSACTION',
-				'SAVEPOINT snapsay_sp_1',
-				'RELEASE SAVEPOINT snapsay_sp_1',
+				'SAVEPOINT `snapsay_sp_1`',
+				'RELEASE SAVEPOINT `snapsay_sp_1`',
 				'COMMIT',
 			),
 			$this->queries

@@ -11,6 +11,7 @@ namespace Snapsay\Api;
 
 use Snapsay\Contracts\SettingsServiceInterface;
 use Snapsay\Core\Exceptions\DomainValidationException;
+use Snapsay\Core\Hooks;
 use Snapsay\Upload\GuestIdentity;
 use Snapsay\Upload\UploadService;
 
@@ -58,8 +59,14 @@ class UploadSessionController extends BaseController {
 						'context_type'         => array(
 							'type'              => 'string',
 							'required'          => true,
-							'enum'              => array( 'post' ),
 							'sanitize_callback' => 'sanitize_key',
+							'validate_callback' => static function ( mixed $value ): bool {
+								if ( ! is_string( $value ) ) {
+									return false;
+								}
+								$allowed = apply_filters( Hooks::ALLOWED_CONTEXT_TYPES, array( 'post' ) );
+								return is_array( $allowed ) && in_array( sanitize_key( $value ), $allowed, true );
+							},
 						),
 						'context_id'           => array(
 							'type'              => 'integer',

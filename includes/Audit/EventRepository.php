@@ -76,8 +76,8 @@ class EventRepository {
 		$cutoff = gmdate( 'Y-m-d H:i:s', time() - ( max( 1, $retention_days ) * DAY_IN_SECONDS ) );
 		$table  = $this->table();
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$deleted = $wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE created_at < %s", $cutoff ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$deleted = $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE created_at < %s', $table, $cutoff ) );
 
 		return is_int( $deleted ) ? $deleted : 0;
 	}
@@ -94,8 +94,8 @@ class EventRepository {
 		global $wpdb;
 
 		$table = $this->table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE entity_type = %s AND entity_id = %d ORDER BY created_at DESC, id DESC LIMIT %d", $entity_type, $entity_id, max( 1, min( 100, $limit ) ) ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE entity_type = %s AND entity_id = %d ORDER BY created_at DESC, id DESC LIMIT %d', $table, $entity_type, $entity_id, max( 1, min( 100, $limit ) ) ), ARRAY_A );
 
 		return is_array( $rows ) ? $rows : array();
 	}
@@ -114,8 +114,8 @@ class EventRepository {
 		}
 
 		$table = $this->table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$updated = $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET actor_id = 0, context = NULL WHERE actor_type = 'user' AND actor_id = %d", $user_id ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$updated = $wpdb->query( $wpdb->prepare( "UPDATE %i SET actor_id = 0, context = NULL WHERE actor_type = 'user' AND actor_id = %d", $table, $user_id ) );
 
 		return is_int( $updated ) ? $updated : 0;
 	}
@@ -136,10 +136,9 @@ class EventRepository {
 
 		$table        = $this->table();
 		$placeholders = implode( ',', array_fill( 0, count( $clean ), '%d' ) );
-		$sql          = "UPDATE {$table} SET actor_id = 0, context = NULL WHERE entity_type = 'media' AND entity_id IN ({$placeholders})";
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-		$updated = $wpdb->query( $wpdb->prepare( $sql, ...$clean ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		$updated = $wpdb->query( $wpdb->prepare( "UPDATE %i SET actor_id = 0, context = NULL WHERE entity_type = 'media' AND entity_id IN ({$placeholders})", $table, ...$clean ) );
 
 		return is_int( $updated ) ? $updated : 0;
 	}

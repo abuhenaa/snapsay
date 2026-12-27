@@ -115,7 +115,7 @@ class MediaRenderer {
 			}
 		}
 
-		return array(
+		$presented = array(
 			'uuid'           => $media->uuid,
 			'kind'           => $media->kind,
 			'source'         => $media->source,
@@ -131,6 +131,10 @@ class MediaRenderer {
 			'waveform_peaks' => $peaks,
 			'state'          => $state,
 		);
+
+		$filtered = apply_filters( Hooks::PRESENT_MEDIA_ITEM, $presented, $media, $by_name, $state, $for_moderator );
+
+		return is_array( $filtered ) ? $filtered : $presented;
 	}
 
 	/**

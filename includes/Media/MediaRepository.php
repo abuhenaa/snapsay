@@ -94,8 +94,8 @@ class MediaRepository implements MediaRepositoryInterface {
 		global $wpdb;
 
 		$table = $this->table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d LIMIT 1", $id ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d LIMIT 1', $table, $id ), ARRAY_A );
 
 		return is_array( $row ) ? MediaView::from_row( $row ) : null;
 	}
@@ -107,8 +107,8 @@ class MediaRepository implements MediaRepositoryInterface {
 		global $wpdb;
 
 		$table = $this->table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE uuid = %s LIMIT 1", $uuid ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE uuid = %s LIMIT 1', $table, $uuid ), ARRAY_A );
 
 		return is_array( $row ) ? MediaView::from_row( $row ) : null;
 	}
@@ -126,10 +126,9 @@ class MediaRepository implements MediaRepositoryInterface {
 
 		$table        = $this->table();
 		$placeholders = implode( ',', array_fill( 0, count( $clean_ids ), '%d' ) );
-		$params       = array_merge( array( $type ), $clean_ids );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE attachable_type = %s AND attachable_id IN ({$placeholders}) AND status = 'attached' ORDER BY sort_order ASC, id ASC", ...$params ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE attachable_type = %s AND attachable_id IN ({$placeholders}) AND status = 'attached' ORDER BY sort_order ASC, id ASC", $table, $type, ...$clean_ids ), ARRAY_A );
 
 		$grouped = array();
 		foreach ( $clean_ids as $id ) {
@@ -149,20 +148,39 @@ class MediaRepository implements MediaRepositoryInterface {
 	/**
 	 * {@inheritdoc}
 	 */
-	public function find_for_context( string $context_type, int $context_id, ?string $kind = null, int $page = 1, int $per_page = 25 ): array {
+	public function find_for_context( string $context_type, int $context_id, ?string $kind = null, int $page = 1, int $per_page = 25, bool $public_only = true ): array {
 		global $wpdb;
 
-		$table    = $this->table();
-		$per_page = max( 1, min( 100, $per_page ) );
-		$offset   = ( max( 1, $page ) - 1 ) * $per_page;
+		$table       = $this->table();
+		$per_page    = max( 1, min( 100, $per_page ) );
+		$offset      = ( max( 1, $page ) - 1 ) * $per_page;
+		$kind_filter = ( null !== $kind && '' !== $kind ) ? $kind : '';
+		$zone_filter = $public_only ? 'public' : '';
 
-		if ( null !== $kind && '' !== $kind ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE context_type = %s AND context_id = %d AND status = 'attached' AND is_hidden = 0 AND kind = %s ORDER BY created_at DESC LIMIT %d OFFSET %d", $context_type, $context_id, $kind, $per_page, $offset ), ARRAY_A );
-		} else {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE context_type = %s AND context_id = %d AND status = 'attached' AND is_hidden = 0 ORDER BY created_at DESC LIMIT %d OFFSET %d", $context_type, $context_id, $per_page, $offset ), ARRAY_A );
-		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT * FROM %i
+				WHERE context_type = %s
+					AND context_id = %d
+					AND status = 'attached'
+					AND is_hidden = 0
+					AND (%s = '' OR storage_zone = %s)
+					AND (%s = '' OR kind = %s)
+				ORDER BY created_at DESC
+				LIMIT %d OFFSET %d",
+				$table,
+				$context_type,
+				$context_id,
+				$zone_filter,
+				$zone_filter,
+				$kind_filter,
+				$kind_filter,
+				$per_page,
+				$offset
+			),
+			ARRAY_A
+		);
 
 		if ( ! is_array( $rows ) ) {
 			return array();
@@ -186,55 +204,79 @@ class MediaRepository implements MediaRepositoryInterface {
 		$claimed = 0;
 
 		foreach ( $items as $item ) {
-			$set_parts = array(
-				"status = 'attached'",
-				'attachable_type = %s',
-				'attachable_id = %d',
-				'sort_order = %d',
-			);
-			$params    = array(
-				$ref->type,
-				$ref->id,
-				$item->sort_order,
-			);
-
-			if ( null !== $item->alt_text ) {
-				$set_parts[] = 'alt_text = %s';
-				$params[]    = $item->alt_text;
-			}
-
-			$set_parts[] = 'attached_at = %s';
-			$set_parts[] = 'expires_at = NULL';
-			$set_parts[] = 'updated_at = %s';
-			$params[]    = $now;
-			$params[]    = $now;
-
-			$where_parts = array(
-				'id = %d',
-				"status = 'staged'",
-				'expires_at > %s',
-				'context_type = %s',
-				'context_id = %d',
-			);
-			$params[]    = $item->media_id;
-			$params[]    = $now;
-			$params[]    = $ref->context_type;
-			$params[]    = $ref->context_id;
+			$has_alt  = null !== $item->alt_text ? 1 : 0;
+			$alt_text = $has_alt ? (string) $item->alt_text : '';
 
 			if ( $owner->user_id > 0 ) {
-				$where_parts[] = 'owner_user_id = %d';
-				$params[]      = $owner->user_id;
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$affected = $wpdb->query(
+					$wpdb->prepare(
+						"UPDATE %i
+						SET status = 'attached',
+							attachable_type = %s,
+							attachable_id = %d,
+							sort_order = %d,
+							alt_text = CASE WHEN %d = 1 THEN %s ELSE alt_text END,
+							attached_at = %s,
+							expires_at = NULL,
+							updated_at = %s
+						WHERE id = %d
+							AND status = 'staged'
+							AND expires_at > %s
+							AND context_type = %s
+							AND context_id = %d
+							AND owner_user_id = %d",
+						$table,
+						$ref->type,
+						$ref->id,
+						$item->sort_order,
+						$has_alt,
+						$alt_text,
+						$now,
+						$now,
+						$item->media_id,
+						$now,
+						$ref->context_type,
+						$ref->context_id,
+						$owner->user_id
+					)
+				);
 			} else {
-				$where_parts[] = 'owner_user_id = 0';
-				$where_parts[] = 'owner_guest_hash = %s';
-				$params[]      = (string) $owner->guest_hash;
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$affected = $wpdb->query(
+					$wpdb->prepare(
+						"UPDATE %i
+						SET status = 'attached',
+							attachable_type = %s,
+							attachable_id = %d,
+							sort_order = %d,
+							alt_text = CASE WHEN %d = 1 THEN %s ELSE alt_text END,
+							attached_at = %s,
+							expires_at = NULL,
+							updated_at = %s
+						WHERE id = %d
+							AND status = 'staged'
+							AND expires_at > %s
+							AND context_type = %s
+							AND context_id = %d
+							AND owner_user_id = 0
+							AND owner_guest_hash = %s",
+						$table,
+						$ref->type,
+						$ref->id,
+						$item->sort_order,
+						$has_alt,
+						$alt_text,
+						$now,
+						$now,
+						$item->media_id,
+						$now,
+						$ref->context_type,
+						$ref->context_id,
+						(string) $owner->guest_hash
+					)
+				);
 			}
-
-			$set_sql   = implode( ', ', $set_parts );
-			$where_sql = implode( ' AND ', $where_parts );
-
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
-			$affected = $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET {$set_sql} WHERE {$where_sql}", ...$params ) );
 
 			if ( is_int( $affected ) && $affected > 0 ) {
 				$claimed += $affected;
@@ -321,8 +363,8 @@ class MediaRepository implements MediaRepositoryInterface {
 		$table = $this->table();
 		$now   = gmdate( 'Y-m-d H:i:s' );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE status = 'staged' AND expires_at IS NOT NULL AND expires_at <= %s ORDER BY expires_at ASC LIMIT %d", $now, max( 1, $limit ) ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE status = 'staged' AND expires_at IS NOT NULL AND expires_at <= %s ORDER BY expires_at ASC LIMIT %d", $table, $now, max( 1, $limit ) ), ARRAY_A );
 
 		if ( ! is_array( $rows ) ) {
 			return array();
@@ -344,16 +386,16 @@ class MediaRepository implements MediaRepositoryInterface {
 		$now   = gmdate( 'Y-m-d H:i:s' );
 
 		if ( $owner->user_id > 0 ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE owner_user_id = %d AND status = 'staged' AND (expires_at IS NULL OR expires_at > %s)", $owner->user_id, $now ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE owner_user_id = %d AND status = 'staged' AND (expires_at IS NULL OR expires_at > %s)", $table, $owner->user_id, $now ) );
 		}
 
 		if ( null === $owner->guest_hash || '' === $owner->guest_hash ) {
 			return 0;
 		}
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE owner_user_id = 0 AND owner_guest_hash = %s AND status = 'staged' AND (expires_at IS NULL OR expires_at > %s)", $owner->guest_hash, $now ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE owner_user_id = 0 AND owner_guest_hash = %s AND status = 'staged' AND (expires_at IS NULL OR expires_at > %s)", $table, $owner->guest_hash, $now ) );
 	}
 
 	/**
@@ -367,8 +409,8 @@ class MediaRepository implements MediaRepositoryInterface {
 		global $wpdb;
 
 		$table = $this->table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE attachable_type = %s AND attachable_id = %d AND status = 'attached' ORDER BY sort_order ASC, id ASC", $type, $id ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE attachable_type = %s AND attachable_id = %d AND status = 'attached' ORDER BY sort_order ASC, id ASC", $table, $type, $id ), ARRAY_A );
 
 		return $this->hydrate_rows( $rows );
 	}
@@ -384,8 +426,8 @@ class MediaRepository implements MediaRepositoryInterface {
 		global $wpdb;
 
 		$table = $this->table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE context_type = %s AND context_id = %d AND status = 'attached' ORDER BY id ASC", $context_type, $context_id ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE context_type = %s AND context_id = %d AND status = 'attached' ORDER BY id ASC", $table, $context_type, $context_id ), ARRAY_A );
 
 		return $this->hydrate_rows( $rows );
 	}
@@ -401,8 +443,8 @@ class MediaRepository implements MediaRepositoryInterface {
 		global $wpdb;
 
 		$table = $this->table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE status = 'attached' AND id > %d ORDER BY id ASC LIMIT %d", $after_id, max( 1, $limit ) ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE status = 'attached' AND id > %d ORDER BY id ASC LIMIT %d", $table, $after_id, max( 1, $limit ) ), ARRAY_A );
 
 		return $this->hydrate_rows( $rows );
 	}
@@ -418,8 +460,8 @@ class MediaRepository implements MediaRepositoryInterface {
 		global $wpdb;
 
 		$table = $this->table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE status = %s ORDER BY id ASC LIMIT %d", $status, max( 1, $limit ) ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE status = %s ORDER BY id ASC LIMIT %d', $table, $status, max( 1, $limit ) ), ARRAY_A );
 
 		return $this->hydrate_rows( $rows );
 	}
@@ -448,8 +490,8 @@ class MediaRepository implements MediaRepositoryInterface {
 		global $wpdb;
 
 		$table = $this->table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(size_bytes), 0) FROM {$table} WHERE storage_driver = %s AND status IN ('staged', 'attached')", $driver ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COALESCE(SUM(size_bytes), 0) FROM %i WHERE storage_driver = %s AND status IN ('staged', 'attached')", $table, $driver ) );
 	}
 
 	/**
@@ -512,67 +554,319 @@ class MediaRepository implements MediaRepositoryInterface {
 		$per_page = max( 1, min( 100, (int) ( $filters['per_page'] ?? 25 ) ) );
 		$offset   = ( $page - 1 ) * $per_page;
 
-		$where  = array( '1 = 1' );
-		$params = array();
+		$raw_status = (string) ( $filters['status'] ?? 'attached' );
+		$status     = in_array( $raw_status, array( 'attached', 'staged', 'purging' ), true ) ? $raw_status : '';
 
-		$status = (string) ( $filters['status'] ?? 'attached' );
-		if ( in_array( $status, array( 'attached', 'staged', 'purging' ), true ) ) {
-			$where[]  = 'm.status = %s';
-			$params[] = $status;
-		}
-
-		$kind = (string) ( $filters['kind'] ?? 'all' );
-		if ( in_array( $kind, array( 'image', 'audio', 'video' ), true ) ) {
-			$where[]  = 'm.kind = %s';
-			$params[] = $kind;
-		}
+		$raw_kind = (string) ( $filters['kind'] ?? 'all' );
+		$kind     = in_array( $raw_kind, array( 'image', 'audio', 'video' ), true ) ? $raw_kind : '';
 
 		$visibility = (string) ( $filters['visibility'] ?? 'all' );
-		if ( 'hidden' === $visibility ) {
-			$where[] = 'm.is_hidden = 1';
-		} elseif ( 'visible' === $visibility ) {
-			$where[] = 'm.is_hidden = 0';
-		}
+		$is_hidden  = match ( $visibility ) {
+			'hidden'  => 1,
+			'visible' => 0,
+			default   => -1,
+		};
 
-		$context_id = isset( $filters['context_id'] ) ? (int) $filters['context_id'] : 0;
-		if ( $context_id > 0 ) {
-			$where[]  = 'm.context_id = %d';
-			$params[] = $context_id;
-		}
+		$context_id = isset( $filters['context_id'] ) ? max( 0, (int) $filters['context_id'] ) : 0;
 
-		$join              = '';
 		$attachable_status = (string) ( $filters['attachable_status'] ?? 'all' );
-		if ( in_array( $attachable_status, array( 'hold', 'approve', 'spam', 'trash' ), true ) ) {
-			$join      = "INNER JOIN {$wpdb->comments} c ON m.attachable_type = 'comment' AND m.attachable_id = c.comment_ID";
-			$wp_status = match ( $attachable_status ) {
-				'hold'    => '0',
-				'approve' => '1',
-				default   => $attachable_status,
-			};
-			$where[]  = 'c.comment_approved = %s';
-			$params[] = $wp_status;
-		}
+		$has_comment_join  = in_array( $attachable_status, array( 'hold', 'approve', 'spam', 'trash' ), true );
+		$wp_status         = match ( $attachable_status ) {
+			'hold'    => '0',
+			'approve' => '1',
+			default   => $attachable_status,
+		};
 
 		$search = trim( (string) ( $filters['search'] ?? '' ) );
-		if ( '' !== $search ) {
-			$like     = '%' . $wpdb->esc_like( $search ) . '%';
-			$where[]  = '(m.uuid LIKE %s OR m.alt_text LIKE %s)';
-			$params[] = $like;
-			$params[] = $like;
+		$like   = '' !== $search ? '%' . $wpdb->esc_like( $search ) . '%' : '';
+
+		$orderby  = 'size_bytes' === (string) ( $filters['orderby'] ?? 'created_at' ) ? 'size_bytes' : 'created_at';
+		$order    = 'asc' === strtolower( (string) ( $filters['order'] ?? 'desc' ) ) ? 'asc' : 'desc';
+		$sort_key = "{$orderby}_{$order}";
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		if ( $has_comment_join ) {
+			$total = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COUNT(*) FROM %i m
+					INNER JOIN %i c ON m.attachable_type = 'comment' AND m.attachable_id = c.comment_ID
+					WHERE (%s = '' OR m.status = %s)
+						AND (%s = '' OR m.kind = %s)
+						AND (%d = -1 OR m.is_hidden = %d)
+						AND (%d = 0 OR m.context_id = %d)
+						AND c.comment_approved = %s
+						AND (%s = '' OR m.uuid LIKE %s OR m.alt_text LIKE %s)",
+					$table,
+					$wpdb->comments,
+					$status,
+					$status,
+					$kind,
+					$kind,
+					$is_hidden,
+					$is_hidden,
+					$context_id,
+					$context_id,
+					$wp_status,
+					$like,
+					$like,
+					$like
+				)
+			);
+
+			$rows = match ( $sort_key ) {
+				'size_bytes_asc'  => $wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT m.* FROM %i m
+						INNER JOIN %i c ON m.attachable_type = 'comment' AND m.attachable_id = c.comment_ID
+						WHERE (%s = '' OR m.status = %s)
+							AND (%s = '' OR m.kind = %s)
+							AND (%d = -1 OR m.is_hidden = %d)
+							AND (%d = 0 OR m.context_id = %d)
+							AND c.comment_approved = %s
+							AND (%s = '' OR m.uuid LIKE %s OR m.alt_text LIKE %s)
+						ORDER BY m.size_bytes ASC, m.id DESC LIMIT %d OFFSET %d",
+						$table,
+						$wpdb->comments,
+						$status,
+						$status,
+						$kind,
+						$kind,
+						$is_hidden,
+						$is_hidden,
+						$context_id,
+						$context_id,
+						$wp_status,
+						$like,
+						$like,
+						$like,
+						$per_page,
+						$offset
+					),
+					ARRAY_A
+				),
+				'size_bytes_desc' => $wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT m.* FROM %i m
+						INNER JOIN %i c ON m.attachable_type = 'comment' AND m.attachable_id = c.comment_ID
+						WHERE (%s = '' OR m.status = %s)
+							AND (%s = '' OR m.kind = %s)
+							AND (%d = -1 OR m.is_hidden = %d)
+							AND (%d = 0 OR m.context_id = %d)
+							AND c.comment_approved = %s
+							AND (%s = '' OR m.uuid LIKE %s OR m.alt_text LIKE %s)
+						ORDER BY m.size_bytes DESC, m.id DESC LIMIT %d OFFSET %d",
+						$table,
+						$wpdb->comments,
+						$status,
+						$status,
+						$kind,
+						$kind,
+						$is_hidden,
+						$is_hidden,
+						$context_id,
+						$context_id,
+						$wp_status,
+						$like,
+						$like,
+						$like,
+						$per_page,
+						$offset
+					),
+					ARRAY_A
+				),
+				'created_at_asc'  => $wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT m.* FROM %i m
+						INNER JOIN %i c ON m.attachable_type = 'comment' AND m.attachable_id = c.comment_ID
+						WHERE (%s = '' OR m.status = %s)
+							AND (%s = '' OR m.kind = %s)
+							AND (%d = -1 OR m.is_hidden = %d)
+							AND (%d = 0 OR m.context_id = %d)
+							AND c.comment_approved = %s
+							AND (%s = '' OR m.uuid LIKE %s OR m.alt_text LIKE %s)
+						ORDER BY m.created_at ASC, m.id DESC LIMIT %d OFFSET %d",
+						$table,
+						$wpdb->comments,
+						$status,
+						$status,
+						$kind,
+						$kind,
+						$is_hidden,
+						$is_hidden,
+						$context_id,
+						$context_id,
+						$wp_status,
+						$like,
+						$like,
+						$like,
+						$per_page,
+						$offset
+					),
+					ARRAY_A
+				),
+				default           => $wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT m.* FROM %i m
+						INNER JOIN %i c ON m.attachable_type = 'comment' AND m.attachable_id = c.comment_ID
+						WHERE (%s = '' OR m.status = %s)
+							AND (%s = '' OR m.kind = %s)
+							AND (%d = -1 OR m.is_hidden = %d)
+							AND (%d = 0 OR m.context_id = %d)
+							AND c.comment_approved = %s
+							AND (%s = '' OR m.uuid LIKE %s OR m.alt_text LIKE %s)
+						ORDER BY m.created_at DESC, m.id DESC LIMIT %d OFFSET %d",
+						$table,
+						$wpdb->comments,
+						$status,
+						$status,
+						$kind,
+						$kind,
+						$is_hidden,
+						$is_hidden,
+						$context_id,
+						$context_id,
+						$wp_status,
+						$like,
+						$like,
+						$like,
+						$per_page,
+						$offset
+					),
+					ARRAY_A
+				),
+			};
+		} else {
+			$total = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COUNT(*) FROM %i m
+					WHERE (%s = '' OR m.status = %s)
+						AND (%s = '' OR m.kind = %s)
+						AND (%d = -1 OR m.is_hidden = %d)
+						AND (%d = 0 OR m.context_id = %d)
+						AND (%s = '' OR m.uuid LIKE %s OR m.alt_text LIKE %s)",
+					$table,
+					$status,
+					$status,
+					$kind,
+					$kind,
+					$is_hidden,
+					$is_hidden,
+					$context_id,
+					$context_id,
+					$like,
+					$like,
+					$like
+				)
+			);
+
+			$rows = match ( $sort_key ) {
+				'size_bytes_asc'  => $wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT m.* FROM %i m
+						WHERE (%s = '' OR m.status = %s)
+							AND (%s = '' OR m.kind = %s)
+							AND (%d = -1 OR m.is_hidden = %d)
+							AND (%d = 0 OR m.context_id = %d)
+							AND (%s = '' OR m.uuid LIKE %s OR m.alt_text LIKE %s)
+						ORDER BY m.size_bytes ASC, m.id DESC LIMIT %d OFFSET %d",
+						$table,
+						$status,
+						$status,
+						$kind,
+						$kind,
+						$is_hidden,
+						$is_hidden,
+						$context_id,
+						$context_id,
+						$like,
+						$like,
+						$like,
+						$per_page,
+						$offset
+					),
+					ARRAY_A
+				),
+				'size_bytes_desc' => $wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT m.* FROM %i m
+						WHERE (%s = '' OR m.status = %s)
+							AND (%s = '' OR m.kind = %s)
+							AND (%d = -1 OR m.is_hidden = %d)
+							AND (%d = 0 OR m.context_id = %d)
+							AND (%s = '' OR m.uuid LIKE %s OR m.alt_text LIKE %s)
+						ORDER BY m.size_bytes DESC, m.id DESC LIMIT %d OFFSET %d",
+						$table,
+						$status,
+						$status,
+						$kind,
+						$kind,
+						$is_hidden,
+						$is_hidden,
+						$context_id,
+						$context_id,
+						$like,
+						$like,
+						$like,
+						$per_page,
+						$offset
+					),
+					ARRAY_A
+				),
+				'created_at_asc'  => $wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT m.* FROM %i m
+						WHERE (%s = '' OR m.status = %s)
+							AND (%s = '' OR m.kind = %s)
+							AND (%d = -1 OR m.is_hidden = %d)
+							AND (%d = 0 OR m.context_id = %d)
+							AND (%s = '' OR m.uuid LIKE %s OR m.alt_text LIKE %s)
+						ORDER BY m.created_at ASC, m.id DESC LIMIT %d OFFSET %d",
+						$table,
+						$status,
+						$status,
+						$kind,
+						$kind,
+						$is_hidden,
+						$is_hidden,
+						$context_id,
+						$context_id,
+						$like,
+						$like,
+						$like,
+						$per_page,
+						$offset
+					),
+					ARRAY_A
+				),
+				default           => $wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT m.* FROM %i m
+						WHERE (%s = '' OR m.status = %s)
+							AND (%s = '' OR m.kind = %s)
+							AND (%d = -1 OR m.is_hidden = %d)
+							AND (%d = 0 OR m.context_id = %d)
+							AND (%s = '' OR m.uuid LIKE %s OR m.alt_text LIKE %s)
+						ORDER BY m.created_at DESC, m.id DESC LIMIT %d OFFSET %d",
+						$table,
+						$status,
+						$status,
+						$kind,
+						$kind,
+						$is_hidden,
+						$is_hidden,
+						$context_id,
+						$context_id,
+						$like,
+						$like,
+						$like,
+						$per_page,
+						$offset
+					),
+					ARRAY_A
+				),
+			};
 		}
-
-		$orderby   = 'size_bytes' === (string) ( $filters['orderby'] ?? 'created_at' ) ? 'm.size_bytes' : 'm.created_at';
-		$order     = 'asc' === strtolower( (string) ( $filters['order'] ?? 'desc' ) ) ? 'ASC' : 'DESC';
-		$where_sql = implode( ' AND ', $where );
-
-		$count_sql = "SELECT COUNT(*) FROM {$table} m {$join} WHERE {$where_sql}";
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-		$total = (int) $wpdb->get_var( array() !== $params ? $wpdb->prepare( $count_sql, ...$params ) : $count_sql );
-
-		$list_params = array_merge( $params, array( $per_page, $offset ) );
-		$list_sql    = "SELECT m.* FROM {$table} m {$join} WHERE {$where_sql} ORDER BY {$orderby} {$order}, m.id DESC LIMIT %d OFFSET %d";
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-		$rows = $wpdb->get_results( $wpdb->prepare( $list_sql, ...$list_params ), ARRAY_A );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		return array(
 			'items' => $this->hydrate_rows( $rows ),
@@ -589,27 +883,34 @@ class MediaRepository implements MediaRepositoryInterface {
 		global $wpdb;
 
 		$table = $this->table();
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$row = $wpdb->get_row(
-			"SELECT
-				COUNT(*) AS total,
-				SUM(CASE WHEN status = 'attached' THEN 1 ELSE 0 END) AS attached,
-				SUM(CASE WHEN status = 'staged' THEN 1 ELSE 0 END) AS staged,
-				SUM(CASE WHEN is_hidden = 1 AND status = 'attached' THEN 1 ELSE 0 END) AS hidden_count,
-				SUM(CASE WHEN kind = 'image' AND status = 'attached' THEN 1 ELSE 0 END) AS images,
-				SUM(CASE WHEN kind = 'audio' AND status = 'attached' THEN 1 ELSE 0 END) AS audio,
-				SUM(CASE WHEN kind = 'video' AND status = 'attached' THEN 1 ELSE 0 END) AS video,
-				COALESCE(SUM(CASE WHEN status IN ('staged', 'attached') THEN size_bytes ELSE 0 END), 0) AS storage_bytes
-			FROM {$table}",
+			$wpdb->prepare(
+				"SELECT
+					COUNT(*) AS total,
+					SUM(CASE WHEN status = 'attached' THEN 1 ELSE 0 END) AS attached,
+					SUM(CASE WHEN status = 'staged' THEN 1 ELSE 0 END) AS staged,
+					SUM(CASE WHEN is_hidden = 1 AND status = 'attached' THEN 1 ELSE 0 END) AS hidden_count,
+					SUM(CASE WHEN kind = 'image' AND status = 'attached' THEN 1 ELSE 0 END) AS images,
+					SUM(CASE WHEN kind = 'audio' AND status = 'attached' THEN 1 ELSE 0 END) AS audio,
+					SUM(CASE WHEN kind = 'video' AND status = 'attached' THEN 1 ELSE 0 END) AS video,
+					COALESCE(SUM(CASE WHEN status IN ('staged', 'attached') THEN size_bytes ELSE 0 END), 0) AS storage_bytes
+				FROM %i",
+				$table
+			),
 			ARRAY_A
 		);
 
 		$pending = (int) $wpdb->get_var(
-			"SELECT COUNT(*) FROM {$table} m
-			INNER JOIN {$wpdb->comments} c ON m.attachable_type = 'comment' AND m.attachable_id = c.comment_ID
-			WHERE m.status = 'attached' AND c.comment_approved = '0'"
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM %i m
+				INNER JOIN %i c ON m.attachable_type = 'comment' AND m.attachable_id = c.comment_ID
+				WHERE m.status = 'attached' AND c.comment_approved = '0'",
+				$table,
+				$wpdb->comments
+			)
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		if ( ! is_array( $row ) ) {
 			$row = array();
@@ -649,11 +950,11 @@ class MediaRepository implements MediaRepositoryInterface {
 		$offset = ( max( 1, $page ) - 1 ) * $limit;
 
 		if ( $exclude_purging ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE owner_user_id = %d AND status <> 'purging' ORDER BY id ASC LIMIT %d OFFSET %d", $user_id, $limit, $offset ), ARRAY_A );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE owner_user_id = %d AND status <> 'purging' ORDER BY id ASC LIMIT %d OFFSET %d", $table, $user_id, $limit, $offset ), ARRAY_A );
 		} else {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE owner_user_id = %d ORDER BY id ASC LIMIT %d OFFSET %d", $user_id, $limit, $offset ), ARRAY_A );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE owner_user_id = %d ORDER BY id ASC LIMIT %d OFFSET %d', $table, $user_id, $limit, $offset ), ARRAY_A );
 		}
 
 		return $this->hydrate_rows( $rows );

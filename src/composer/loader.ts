@@ -161,6 +161,8 @@ export function initSnapsayLoader(root: ParentNode = document): void {
   attachLazyGallery(root);
 }
 
+bootstrapToolQueue();
+
 if (typeof document !== 'undefined') {
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => initSnapsayLoader());

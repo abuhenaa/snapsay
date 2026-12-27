@@ -5,6 +5,7 @@
 	<file>./snapsay.php</file>
 	<file>./uninstall.php</file>
 	<file>./includes</file>
+	<file>./templates</file>
 
 	<exclude-pattern>/vendor/*</exclude-pattern>
 	<exclude-pattern>/vendor-prefixed/*</exclude-pattern>

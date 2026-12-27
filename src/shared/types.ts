@@ -35,8 +35,19 @@ export interface ComposerConfigResponse {
   requires_moderation: boolean;
   consent_text: string | null;
   strategy: 'chunked' | 'presigned';
+  strategy_by_kind?: Record<MediaKind, 'chunked' | 'presigned'>;
   chunk_size: number;
   limits: MediaLimits | null;
+}
+
+export interface PresignedPartDescriptor {
+  part_number: number;
+  url: string;
+}
+
+export interface CompletedPartDescriptor {
+  part_number: number;
+  etag: string;
 }
 
 export interface UploadSessionResponse {

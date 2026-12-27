@@ -102,9 +102,11 @@ class AdminAssets {
 
 			$json = wp_json_encode( $data );
 			if ( is_string( $json ) ) {
+				$sync_submenu_js = '(function(){var s=document.querySelector("#toplevel_page_snapsay .wp-submenu");if(!s)return;var h=(window.location.hash||"").replace(/^#/,"");var root="/"+(h.split("/").filter(Boolean)[0]||"media");var target=root==="/settings"?"#/settings":(root==="/health"?"#/health":"");s.querySelectorAll("li").forEach(function(li){var a=li.querySelector("a");if(!a)return;var href=a.getAttribute("href")||"";var m=target?href.slice(-target.length)===target:(href.indexOf("#/")===-1&&href.indexOf("page=snapsay")!==-1);li.classList.toggle("current",m);a.classList.toggle("current",m);if(m){a.setAttribute("aria-current","page");}else{a.removeAttribute("aria-current");}});})();';
+
 				wp_add_inline_script(
 					self::SCRIPT_HANDLE,
-					'window.snapsayAdminConfig = ' . $json . ';',
+					'window.snapsayAdminConfig = ' . $json . ';' . $sync_submenu_js,
 					'before'
 				);
 			}

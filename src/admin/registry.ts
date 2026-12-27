@@ -3,7 +3,8 @@ import type { ComponentType } from 'react';
 export interface AdminRouteDefinition {
   path: string;
   title: string;
-  component: ComponentType;
+  component: ComponentType<{ param?: string | null }>;
+  icon?: ComponentType<{ className?: string }>;
   capability?: 'moderate' | 'manage';
 }
 

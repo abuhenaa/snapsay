@@ -108,9 +108,12 @@ final class MediaAndVariantRepositoryTest extends TestCase {
 
 		$this->assertSame( 2, $claimed );
 		$this->assertCount( 2, $this->captured_prepares );
-		$this->assertStringNotContainsString( 'alt_text', $this->captured_prepares[0]['sql'] );
-		$this->assertStringContainsString( 'alt_text = %s', $this->captured_prepares[1]['sql'] );
-		$this->assertContains( 'Product unboxing', $this->captured_prepares[1]['params'] );
+		$this->assertStringContainsString( 'UPDATE %i', $this->captured_prepares[0]['sql'] );
+		$this->assertStringContainsString( 'alt_text = CASE WHEN %d = 1 THEN %s ELSE alt_text END', $this->captured_prepares[0]['sql'] );
+		$this->assertSame( 'wp_snapsay_media', $this->captured_prepares[0]['params'][0] );
+		$this->assertSame( 0, $this->captured_prepares[0]['params'][4] );
+		$this->assertSame( 1, $this->captured_prepares[1]['params'][4] );
+		$this->assertSame( 'Product unboxing', $this->captured_prepares[1]['params'][5] );
 	}
 
 	public function test_variant_upsert_emits_sql_null_for_null_columns(): void {
@@ -131,7 +134,15 @@ final class MediaAndVariantRepositoryTest extends TestCase {
 		$sql    = $this->captured_prepares[0]['sql'];
 		$params = $this->captured_prepares[0]['params'];
 
-		$this->assertStringContainsString( 'VALUES (%d, %s, %s, %s, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, %d, NULL, %s, %s, %s)', $sql );
+		$this->assertStringContainsString( 'INSERT INTO %i', $sql );
+		$this->assertStringContainsString( 'CASE WHEN %d = 1 THEN %s ELSE NULL END', $sql );
+		$this->assertSame( 'wp_snapsay_media_variants', $params[0] );
+		// All omitted nullable columns pass flag 0 so MySQL stores NULL; provided meta passes flag 1 + JSON string.
+		$this->assertSame( 0, $params[5] );  // mime_type
+		$this->assertSame( 0, $params[7] );  // size_bytes
+		$this->assertSame( 0, $params[22] ); // last_error
+		$this->assertSame( 1, $params[24] ); // meta flag
+		$this->assertSame( '{"peaks":[0.1,0.8,0.4]}', $params[25] );
 		foreach ( $params as $param ) {
 			$this->assertNotNull( $param );
 		}

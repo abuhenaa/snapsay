@@ -19,19 +19,31 @@
   src: url("@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2") format("woff2-variations");
 }
 
-/* shadcn semantic tokens, scoped to the Snapsay root so wp-admin is never restyled. */
+/* Scoped Monochrome Graphite design tokens so wp-admin chrome is never restyled. */
 #snapsay-admin-root {
   --background: #fafafa;
   --foreground: #18181b;
+  --secondary-foreground: #52525b;
   --card: #ffffff;
   --muted: #f4f4f5;
   --muted-foreground: #71717a;
   --border: rgb(24 24 27 / 0.09);
+  --border-strong: rgb(24 24 27 / 0.16);
   --input: rgb(24 24 27 / 0.16);
   --primary: #18181b;
+  --primary-hover: #27272a;
   --primary-foreground: #fafafa;
   --safelight: #c2410c;
-  --ring: rgb(24 24 27 / 0.4);
+  --safelight-soft: #fff3eb;
+  --good: #15803d;
+  --good-soft: #edf7f0;
+  --destructive: #b42318;
+  --destructive-hover: #9a1d14;
+  --destructive-soft: #fef2f2;
+  --ring: rgb(24 24 27 / 0.35);
+  --shadow-xs: 0 1px 2px rgb(24 24 27 / 0.04);
+  --shadow-bar: 0 6px 24px rgb(24 24 27 / 0.08);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   font-family: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 13px;
@@ -40,8 +52,17 @@
   -webkit-font-smoothing: antialiased;
 }
 
+#snapsay-admin-root ::selection {
+  background: rgb(24 24 27 / 0.12);
+  color: var(--foreground);
+}
+
 #snapsay-admin-root .font-mono {
   font-family: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+#snapsay-admin-root .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
@@ -55,6 +76,12 @@ body.toplevel_page_snapsay #wpbody-content {
 }
 body.toplevel_page_snapsay .wrap {
   margin: 0;
+}
+body.toplevel_page_snapsay .wrap > .notice,
+body.toplevel_page_snapsay .wrap > .updated,
+body.toplevel_page_snapsay .wrap > .error {
+  margin: 12px 24px;
+  border-radius: 8px;
 }
 
 @layer base {
@@ -80,6 +107,13 @@ body.toplevel_page_snapsay .wrap {
     cursor: pointer;
     background: none;
     padding: 0;
+    touch-action: manipulation;
+  }
+
+  #snapsay-admin-root a {
+    text-decoration: none;
+    color: inherit;
+    touch-action: manipulation;
   }
 
   #snapsay-admin-root button:disabled {
@@ -88,8 +122,16 @@ body.toplevel_page_snapsay .wrap {
 
   #snapsay-admin-root h1,
   #snapsay-admin-root h2,
-  #snapsay-admin-root h3,
-  #snapsay-admin-root p,
+  #snapsay-admin-root h3 {
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  #snapsay-admin-root p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+
   #snapsay-admin-root dl,
   #snapsay-admin-root dd,
   #snapsay-admin-root pre,
@@ -116,7 +158,8 @@ body.toplevel_page_snapsay .wrap {
   }
 
   #snapsay-admin-root input:focus,
-  #snapsay-admin-root select:focus {
+  #snapsay-admin-root select:focus,
+  #snapsay-admin-root textarea:focus {
     box-shadow: none;
   }
 
@@ -134,14 +177,14 @@ body.toplevel_page_snapsay .wrap {
 
   @media (prefers-reduced-motion: no-preference) {
     #snapsay-admin-root .snapsay-enter {
-      animation: snapsay-enter 180ms cubic-bezier(0.2, 0, 0, 1) both;
+      animation: snapsay-enter 160ms var(--ease-out) both;
     }
   }
 
   @keyframes snapsay-enter {
     from {
       opacity: 0;
-      transform: translateY(4px);
+      transform: translateY(3px);
     }
     to {
       opacity: 1;
@@ -152,7 +195,8 @@ body.toplevel_page_snapsay .wrap {
 
 /* Unlayered overrides scoped to #snapsay-admin-root so WP Admin's unlayered forms.css cannot clobber inputs/selects. */
 #snapsay-admin-root input.snapsay-control,
-#snapsay-admin-root select.snapsay-control {
+#snapsay-admin-root select.snapsay-control,
+#snapsay-admin-root textarea.snapsay-control {
   height: 36px;
   min-height: 36px;
   line-height: 20px;
@@ -162,18 +206,91 @@ body.toplevel_page_snapsay .wrap {
   color: var(--foreground);
   box-shadow: none;
   padding: 0 12px;
+  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+
+#snapsay-admin-root textarea.snapsay-control {
+  height: auto;
+  min-height: 80px;
+  padding: 8px 12px;
 }
 
 #snapsay-admin-root select.snapsay-control {
   padding: 0 32px 0 10px;
 }
 
-#snapsay-admin-root input.snapsay-control--search {
-  padding-left: 32px;
+#snapsay-admin-root input.snapsay-control--search,
+#snapsay-admin-root input.snapsay-control--icon-left {
+  padding-left: 34px;
+}
+
+#snapsay-admin-root input.snapsay-control--unit {
+  padding-right: 48px;
+}
+
+#snapsay-admin-root input.snapsay-control--compact,
+#snapsay-admin-root select.snapsay-control--compact {
+  height: 34px;
+  min-height: 34px;
 }
 
 #snapsay-admin-root input.snapsay-control:focus,
-#snapsay-admin-root select.snapsay-control:focus {
+#snapsay-admin-root select.snapsay-control:focus,
+#snapsay-admin-root textarea.snapsay-control:focus {
   border-color: var(--foreground);
   box-shadow: none;
+}
+
+#snapsay-admin-root input.snapsay-control:disabled,
+#snapsay-admin-root select.snapsay-control:disabled {
+  opacity: 0.55;
+  background-color: var(--muted);
+}
+
+/* Sticky Top Workspace Bar (aligns cleanly under WP Admin bar on desktop & mobile). */
+#snapsay-admin-root .snapsay-workspace-bar {
+  position: sticky;
+  top: 32px;
+  z-index: 20;
+}
+
+@media (max-width: 782px) {
+  #snapsay-admin-root .snapsay-workspace-bar {
+    top: 46px;
+  }
+}
+
+/* Settings Vertical Rail Layout (avoids Tailwind .hidden collision with WP Admin's unlayered .hidden). */
+#snapsay-admin-root .snapsay-settings-layout {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+#snapsay-admin-root .snapsay-settings-rail {
+  position: sticky;
+  top: 100px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+@media (max-width: 960px) {
+  #snapsay-admin-root .snapsay-settings-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  #snapsay-admin-root .snapsay-settings-rail {
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 4px;
+  }
+
+  #snapsay-admin-root .snapsay-rail-group-label {
+    display: none;
+  }
 }

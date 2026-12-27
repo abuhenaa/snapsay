@@ -73,13 +73,13 @@ Yes, with one extra rule. Apache and LiteSpeed pick up the `.htaccess` rules aut
 
 = Will deleting the plugin erase my comments or media files? =
 
-Not by default. Your tables, settings, and uploaded files are preserved if you uninstall the plugin. If you want a complete cleanup, turn on **Delete all Snapsay tables, settings, and local media files on plugin uninstall** under **Snapsay -> Settings -> Storage & Privacy** before deleting the plugin.
+Not by default. Your tables, settings, and uploaded files are preserved if you uninstall the plugin. If you want a complete cleanup, turn on **Delete all Snapsay data on plugin uninstall** under **Snapsay -> Settings -> Storage & Privacy** before deleting the plugin.
 
 == Screenshots ==
 
-1. Moderation inbox with contact-sheet media grid, pending review counters, and bulk actions.
+1. Moderation inbox with KPI summary cards, media grid, filter tabs, and bulk actions.
 2. Media detail drawer showing preview, storage zone status, file metadata, and hide or purge controls.
-3. Settings screen for post types, photo/audio/video limits, WooCommerce verified-buyer rules, and storage options.
+3. Settings workbench for post types, photo/audio/video limits, WooCommerce verified-buyer rules, and storage options.
 4. Automated Site Health diagnostics and on-demand maintenance tools.
 
 == Source Code ==

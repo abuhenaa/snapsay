@@ -88,8 +88,8 @@ class UploadSessionRepository {
 		global $wpdb;
 
 		$table = $this->table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE uuid = %s LIMIT 1", $uuid ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE uuid = %s LIMIT 1', $table, $uuid ), ARRAY_A );
 
 		return is_array( $row ) ? $row : null;
 	}
@@ -134,13 +134,13 @@ class UploadSessionRepository {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$affected = $wpdb->query(
 			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				"UPDATE {$table}
+				"UPDATE %i
 				SET status = 'completing', updated_at = %s
 				WHERE id = %d
 					AND status = 'open'
 					AND received_bytes = declared_size
 					AND expires_at > %s",
+				$table,
 				$now,
 				$session_id,
 				$now
@@ -212,8 +212,8 @@ class UploadSessionRepository {
 		global $wpdb;
 
 		$table = $this->table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT COUNT(*) AS cnt, COALESCE(SUM(declared_size), 0) AS total_bytes FROM {$table} WHERE ip_hash = %s AND created_at >= %s", $ip_hash, $since_utc ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT COUNT(*) AS cnt, COALESCE(SUM(declared_size), 0) AS total_bytes FROM %i WHERE ip_hash = %s AND created_at >= %s', $table, $ip_hash, $since_utc ), ARRAY_A );
 
 		if ( ! is_array( $row ) ) {
 			return array(
@@ -241,8 +241,8 @@ class UploadSessionRepository {
 		$now   = gmdate( 'Y-m-d H:i:s' );
 
 		if ( $owner->user_id > 0 ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$count = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE owner_user_id = %d AND status IN ('open', 'completing') AND expires_at > %s", $owner->user_id, $now ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$count = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE owner_user_id = %d AND status IN ('open', 'completing') AND expires_at > %s", $table, $owner->user_id, $now ) );
 			return (int) $count;
 		}
 
@@ -250,8 +250,8 @@ class UploadSessionRepository {
 			return 0;
 		}
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$count = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE owner_user_id = 0 AND owner_guest_hash = %s AND status IN ('open', 'completing') AND expires_at > %s", $owner->guest_hash, $now ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$count = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE owner_user_id = 0 AND owner_guest_hash = %s AND status IN ('open', 'completing') AND expires_at > %s", $table, $owner->guest_hash, $now ) );
 
 		return (int) $count;
 	}
@@ -270,8 +270,8 @@ class UploadSessionRepository {
 		$now          = gmdate( 'Y-m-d H:i:s' );
 		$stuck_cutoff = gmdate( 'Y-m-d H:i:s', time() - ( max( 1, $stuck_minutes ) * MINUTE_IN_SECONDS ) );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE (status = 'open' AND expires_at <= %s) OR (status = 'completing' AND updated_at <= %s) ORDER BY expires_at ASC LIMIT %d", $now, $stuck_cutoff, max( 1, $limit ) ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE (status = 'open' AND expires_at <= %s) OR (status = 'completing' AND updated_at <= %s) ORDER BY expires_at ASC LIMIT %d", $table, $now, $stuck_cutoff, max( 1, $limit ) ), ARRAY_A );
 
 		return is_array( $rows ) ? $rows : array();
 	}
@@ -288,8 +288,8 @@ class UploadSessionRepository {
 		$table  = $this->table();
 		$cutoff = gmdate( 'Y-m-d H:i:s', time() - ( max( 1, $retention_days ) * DAY_IN_SECONDS ) );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$deleted = $wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE status IN ('completed', 'aborted', 'rejected', 'expired') AND updated_at < %s", $cutoff ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$deleted = $wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE status IN ('completed', 'aborted', 'rejected', 'expired') AND updated_at < %s", $table, $cutoff ) );
 
 		return is_int( $deleted ) ? $deleted : 0;
 	}

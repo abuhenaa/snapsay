@@ -73,9 +73,10 @@ class GenerateVariantsJob {
 		$driver = $this->storage->get( $media->storage_driver );
 		$ctx    = new ProcessingContext( $driver, $this->keys, $this->guard->ensure_temp_dir() );
 
-		$total  = 0;
-		$ready  = 0;
-		$failed = 0;
+		$total   = 0;
+		$ready   = 0;
+		$pending = 0;
+		$failed  = 0;
 
 		foreach ( $matching as $processor ) {
 			foreach ( $processor->variants_for( $media ) as $variant ) {
@@ -141,6 +142,8 @@ class GenerateVariantsJob {
 				if ( 'ready' === $result->status ) {
 					++$ready;
 					do_action( Hooks::VARIANT_READY, $after, $variant );
+				} elseif ( in_array( $result->status, array( 'pending', 'queued', 'processing' ), true ) ) {
+					++$pending;
 				} else {
 					++$failed;
 					do_action( Hooks::VARIANT_FAILED, $after, $variant, (string) ( $result->last_error ?? '' ) );
@@ -149,7 +152,9 @@ class GenerateVariantsJob {
 		}
 
 		$state = 'ready';
-		if ( $failed > 0 && $ready > 0 ) {
+		if ( $pending > 0 ) {
+			$state = 'pending';
+		} elseif ( $failed > 0 && $ready > 0 ) {
 			$state = 'partial';
 		} elseif ( $failed > 0 ) {
 			$state = 'failed';

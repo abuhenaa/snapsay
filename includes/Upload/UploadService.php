@@ -13,6 +13,7 @@ use Snapsay\Contracts\EventLoggerInterface;
 use Snapsay\Contracts\JobQueueInterface;
 use Snapsay\Contracts\PresignedUploadStorageInterface;
 use Snapsay\Contracts\SettingsServiceInterface;
+use Snapsay\Contracts\StorageDriverInterface;
 use Snapsay\Contracts\TransactionManagerInterface;
 use Snapsay\Core\Exceptions\DomainValidationException;
 use Snapsay\Core\Exceptions\InvalidTokenException;
@@ -21,6 +22,7 @@ use Snapsay\Core\Exceptions\PolicyDeniedException;
 use Snapsay\Core\Exceptions\UnsupportedCapabilityException;
 use Snapsay\Core\Hooks;
 use Snapsay\Delivery\UrlResolver;
+use Snapsay\Inspection\DTO\InspectionResult;
 use Snapsay\Inspection\FileInspector;
 use Snapsay\Inspection\MimeAllowlist;
 use Snapsay\Media\DTO\MediaView;
@@ -136,11 +138,14 @@ class UploadService {
 			);
 		}
 
-		$limits   = $decision->limits ?? new MediaLimits();
-		$driver   = $this->storage->active();
-		$strategy = ( $driver instanceof PresignedUploadStorageInterface && $driver->capabilities()->presigned_uploads )
-			? 'presigned'
-			: 'chunked';
+		$limits           = $decision->limits ?? new MediaLimits();
+		$driver           = $this->storage->active();
+		$strategy_by_kind = array(
+			'image' => $this->uses_presigned_for_kind( $driver, 'image' ) ? 'presigned' : 'chunked',
+			'audio' => $this->uses_presigned_for_kind( $driver, 'audio' ) ? 'presigned' : 'chunked',
+			'video' => $this->uses_presigned_for_kind( $driver, 'video' ) ? 'presigned' : 'chunked',
+		);
+		$strategy         = in_array( 'presigned', $strategy_by_kind, true ) ? 'presigned' : 'chunked';
 
 		$consent = trim( (string) $this->settings->get( 'consent_text', '' ) );
 		$mimes   = $this->allowlist->all();
@@ -153,6 +158,7 @@ class UploadService {
 			'requires_moderation' => $decision->force_moderation,
 			'consent_text'        => '' !== $consent ? $consent : null,
 			'strategy'            => $strategy,
+			'strategy_by_kind'    => $strategy_by_kind,
 			'chunk_size'          => 'presigned' === $strategy ? 5242880 : $this->compute_safe_chunk_size(),
 			'limits'              => array(
 				'max_total_items'            => $limits->max_total_items,
@@ -241,7 +247,7 @@ class UploadService {
 		$expires_at_utc     = gmdate( 'Y-m-d H:i:s', time() + self::SESSION_TTL );
 		$external_upload_id = null;
 
-		if ( $driver instanceof PresignedUploadStorageInterface && $driver->capabilities()->presigned_uploads ) {
+		if ( $this->uses_presigned_for_kind( $driver, $kind ) && $driver instanceof PresignedUploadStorageInterface ) {
 			$strategy           = 'presigned';
 			$temp_key           = 'tmp/' . strtolower( $session_uuid ) . '.part';
 			$multipart          = $driver->begin_multipart( $temp_key, $declared_mime );
@@ -516,6 +522,10 @@ class UploadService {
 			$this->assert_policy_allows( $pre_decision );
 			$limits = $pre_decision->limits ?? new MediaLimits();
 
+			$media_uuid     = wp_generate_uuid4();
+			$already_stored = false;
+			$inspected      = null;
+
 			if ( 'presigned' === $strategy ) {
 				if ( ! $driver instanceof PresignedUploadStorageInterface ) {
 					throw new UnsupportedCapabilityException( esc_html__( 'Storage driver does not support presigned uploads.', 'snapsay' ) );
@@ -523,28 +533,50 @@ class UploadService {
 				$parts  = isset( $body['parts'] ) && is_array( $body['parts'] ) ? $body['parts'] : array();
 				$upload = new MultipartUpload( $temp_key, (string) ( $session['external_upload_id'] ?? '' ), (int) $session['chunk_size'] );
 				$driver->complete_multipart( $upload, $parts );
-				$local_temp_path = $driver->download_to_temp( $temp_key );
+
+				// Allow Pro cloud drivers to perform Range header probing + server-side CopyObject without full PHP download.
+				$remote_result = apply_filters(
+					Hooks::PRESIGNED_INSPECT_AND_STORE,
+					null,
+					$driver,
+					$temp_key,
+					$media_uuid,
+					$kind,
+					$limits,
+					$session,
+					$this->keys
+				);
+
+				if ( $remote_result instanceof InspectionResult ) {
+					$inspected      = $remote_result;
+					$already_stored = '' === $inspected->path;
+				} else {
+					$local_temp_path = $driver->download_to_temp( $temp_key );
+				}
 			} else {
 				$local_temp_path = $this->chunks->resolve_path( $temp_key );
 			}
 
-			// 5-gate inspection pipeline: size, magic bytes + finfo, image re-encode / getID3, SHA-256.
-			$inspected      = $this->inspector->inspect(
-				$local_temp_path,
-				$kind,
-				$limits->max_bytes_for( $kind ),
-				$limits->max_duration_for( $kind )
-			);
-			$sanitized_path = $inspected->path;
+			if ( ! $inspected instanceof InspectionResult ) {
+				// 5-gate inspection pipeline: size, magic bytes + finfo, image re-encode / getID3, SHA-256.
+				$inspected      = $this->inspector->inspect(
+					(string) $local_temp_path,
+					$kind,
+					$limits->max_bytes_for( $kind ),
+					$limits->max_duration_for( $kind )
+				);
+				$sanitized_path = $inspected->path;
+			}
 
 			// Re-evaluate policy on server-measured size & duration.
 			$post_ctx      = new UploadContext( $owner->user_id, $owner->guest_hash, $context_type, $context_id, $kind, $inspected->size_bytes, $inspected->duration_ms, 'complete', $source );
 			$post_decision = $this->policy->evaluate( $post_ctx );
 			$this->assert_policy_allows( $post_decision );
 
-			$media_uuid = wp_generate_uuid4();
 			$stored_key = $this->keys->make( $media_uuid, 'original', $inspected->file_ext );
-			$driver->put_file( $stored_key, Zone::Private, $inspected->path, $inspected->mime_type );
+			if ( ! $already_stored ) {
+				$driver->put_file( $stored_key, Zone::Private, $inspected->path, $inspected->mime_type );
+			}
 
 			$alt_text       = $this->sanitize_alt_text( $body['alt_text'] ?? null );
 			$waveform_peaks = 'audio' === $kind ? $this->sanitize_waveform_peaks( $body['waveform_peaks'] ?? null ) : null;
@@ -572,6 +604,18 @@ class UploadService {
 					$local_temp_path,
 					$sanitized_path
 				): MediaView {
+					$preview_media = $this->build_media_view_for_processors(
+						$media_uuid,
+						$context_type,
+						$context_id,
+						$owner,
+						$kind,
+						$source,
+						$inspected,
+						$driver->id(),
+						$stored_key
+					);
+
 					$created = $this->media->create(
 						array(
 							'uuid'              => $media_uuid,
@@ -594,7 +638,7 @@ class UploadService {
 							'storage_zone'      => Zone::Private,
 							'storage_key'       => $stored_key,
 							'status'            => 'staged',
-							'variants_state'    => array() !== $this->processors->processors_for( $this->placeholder_media_for_check( $kind, $inspected->mime_type ) ) ? 'pending' : 'ready',
+							'variants_state'    => array() !== $this->processors->processors_for( $preview_media ) ? 'pending' : 'ready',
 							'expires_at'        => $media_expires,
 						)
 					);
@@ -627,8 +671,8 @@ class UploadService {
 					);
 
 					$this->tx->post_commit()->defer(
-						function () use ( $created, $temp_key, $strategy, $local_temp_path, $sanitized_path ): void {
-							$this->cleanup_temp_files( $strategy, $temp_key, $local_temp_path, $sanitized_path );
+						function () use ( $created, $temp_key, $strategy, $local_temp_path, $sanitized_path, $driver ): void {
+							$this->cleanup_temp_files( $strategy, $temp_key, $local_temp_path, $sanitized_path, $driver );
 
 							if ( 'pending' === $created->variants_state ) {
 								$this->queue->enqueue(
@@ -673,7 +717,7 @@ class UploadService {
 			$reject_code = $e instanceof DomainValidationException ? $e->error_code : 'snapsay_complete_failed';
 			$this->sessions->mark_terminal( $session_id, 'rejected', $reject_code );
 
-			$this->cleanup_temp_files( $strategy, $temp_key, $local_temp_path, $sanitized_path );
+			$this->cleanup_temp_files( $strategy, $temp_key, $local_temp_path, $sanitized_path, $driver );
 			if ( null !== $stored_key ) {
 				try {
 					$driver->delete( $stored_key, Zone::Private );
@@ -958,63 +1002,115 @@ class UploadService {
 	}
 
 	/**
-	 * Delete local .part and .clean temporary files safely.
+	 * Determine whether a media kind should use presigned direct-to-cloud uploads on the active driver.
 	 *
-	 * @param string      $strategy        'chunked' | 'presigned'.
-	 * @param string      $temp_key        Relative temp key.
-	 * @param string|null $local_temp_path Downloaded or resolved local temp path.
-	 * @param string|null $sanitized_path  Sanitized output path (if different from $local_temp_path).
+	 * Defaults to audio & video so images always retain local GD/Imagick re-encoding and EXIF stripping.
+	 *
+	 * @param StorageDriverInterface $driver Active storage driver.
+	 * @param string                 $kind   Media kind ('image' | 'audio' | 'video').
+	 * @return bool
+	 */
+	private function uses_presigned_for_kind( StorageDriverInterface $driver, string $kind ): bool {
+		if ( ! $driver instanceof PresignedUploadStorageInterface || ! $driver->capabilities()->presigned_uploads ) {
+			return false;
+		}
+
+		$allowed_kinds = apply_filters( Hooks::PRESIGNED_UPLOAD_KINDS, array( 'audio', 'video' ), $driver );
+		if ( ! is_array( $allowed_kinds ) ) {
+			$allowed_kinds = array( 'audio', 'video' );
+		}
+
+		return in_array( $kind, $allowed_kinds, true );
+	}
+
+	/**
+	 * Delete local .part/.clean temporary files and remote presigned temp objects safely.
+	 *
+	 * @param string                      $strategy        'chunked' | 'presigned'.
+	 * @param string                      $temp_key        Relative temp key.
+	 * @param string|null                 $local_temp_path Downloaded or resolved local temp path.
+	 * @param string|null                 $sanitized_path  Sanitized output path (if different from $local_temp_path).
+	 * @param StorageDriverInterface|null $driver          Storage driver for remote temp cleanup.
 	 * @return void
 	 */
 	private function cleanup_temp_files(
 		string $strategy,
 		string $temp_key,
 		?string $local_temp_path,
-		?string $sanitized_path
+		?string $sanitized_path,
+		?StorageDriverInterface $driver = null
 	): void {
-		if ( null !== $sanitized_path && $sanitized_path !== $local_temp_path && is_file( $sanitized_path ) ) {
+		if ( null !== $sanitized_path && '' !== $sanitized_path && $sanitized_path !== $local_temp_path && is_file( $sanitized_path ) ) {
 			wp_delete_file( $sanitized_path );
 		}
 
 		if ( 'chunked' === $strategy ) {
 			$this->chunks->delete( $temp_key );
-		} elseif ( null !== $local_temp_path && is_file( $local_temp_path ) ) {
+			return;
+		}
+
+		if ( null !== $local_temp_path && '' !== $local_temp_path && is_file( $local_temp_path ) ) {
 			wp_delete_file( $local_temp_path );
+		}
+
+		if ( null !== $driver && '' !== $temp_key ) {
+			try {
+				$driver->delete( $temp_key, Zone::Private );
+			} catch ( \Throwable $e ) {
+				unset( $e );
+			}
 		}
 	}
 
 	/**
-	 * Build a lightweight MediaView stub to check whether registered processors apply.
+	 * Build a populated MediaView DTO before insert so registered processors see real metadata.
 	 *
-	 * @param string $kind      Media kind.
-	 * @param string $mime_type Detected MIME type.
+	 * @param string           $media_uuid   Generated media UUID.
+	 * @param string           $context_type Context type.
+	 * @param int              $context_id   Context ID.
+	 * @param OwnerIdentity    $owner        Owner identity.
+	 * @param string           $kind         Media kind.
+	 * @param string           $source       Media source.
+	 * @param InspectionResult $inspected    Verified inspection result.
+	 * @param string           $driver_id    Storage driver ID.
+	 * @param string           $stored_key   Stored object key.
 	 * @return MediaView
 	 */
-	private function placeholder_media_for_check( string $kind, string $mime_type ): MediaView {
+	private function build_media_view_for_processors(
+		string $media_uuid,
+		string $context_type,
+		int $context_id,
+		OwnerIdentity $owner,
+		string $kind,
+		string $source,
+		InspectionResult $inspected,
+		string $driver_id,
+		string $stored_key
+	): MediaView {
 		$now = gmdate( 'Y-m-d H:i:s' );
 		return new MediaView(
 			id: 0,
-			uuid: '',
+			uuid: $media_uuid,
 			upload_session_id: null,
 			attachable_type: '',
 			attachable_id: 0,
-			context_type: 'post',
-			context_id: 0,
-			owner_user_id: 0,
-			owner_guest_hash: null,
+			context_type: $context_type,
+			context_id: $context_id,
+			owner_user_id: $owner->user_id,
+			owner_guest_hash: $owner->guest_hash,
 			kind: $kind,
-			source: 'upload',
-			mime_type: $mime_type,
-			file_ext: '',
-			size_bytes: 0,
-			duration_ms: null,
-			width: null,
-			height: null,
+			source: $source,
+			mime_type: $inspected->mime_type,
+			file_ext: $inspected->file_ext,
+			size_bytes: $inspected->size_bytes,
+			duration_ms: $inspected->duration_ms,
+			width: $inspected->width,
+			height: $inspected->height,
 			alt_text: null,
-			checksum_sha256: '',
-			storage_driver: 'local',
+			checksum_sha256: $inspected->checksum_sha256,
+			storage_driver: $driver_id,
 			storage_zone: Zone::Private,
-			storage_key: '',
+			storage_key: $stored_key,
 			status: 'staged',
 			is_hidden: false,
 			hidden_reason: null,

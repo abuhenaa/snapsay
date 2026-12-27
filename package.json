@@ -9,7 +9,7 @@
     "build": "npm run build:admin && npm run build:composer",
     "build:admin": "vite build --config vite.admin.config.ts",
     "build:composer": "vite build --config vite.composer.config.ts",
-    "build:zip": "node scripts/build-release.mjs",
+    "build:zip": "composer zip",
     "dev:admin": "vite build --config vite.admin.config.ts --watch",
     "dev:composer": "vite build --config vite.composer.config.ts --watch",
     "typecheck": "tsc -p tsconfig.admin.json --noEmit && tsc -p tsconfig.composer.json --noEmit",

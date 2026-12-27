@@ -62,9 +62,10 @@ interface MediaRepositoryInterface {
 	 * @param string|null $kind         Optional kind filter.
 	 * @param int         $page         1-based page number.
 	 * @param int         $per_page     Items per page (max 100).
+	 * @param bool        $public_only  When true, restrict to storage_zone = 'public' (excludes unapproved/pending media).
 	 * @return array<int, MediaView>
 	 */
-	public function find_for_context( string $context_type, int $context_id, ?string $kind = null, int $page = 1, int $per_page = 25 ): array;
+	public function find_for_context( string $context_type, int $context_id, ?string $kind = null, int $page = 1, int $per_page = 25, bool $public_only = true ): array;
 
 	/**
 	 * Atomically claim staged media items into an attachable using CAS conditions.

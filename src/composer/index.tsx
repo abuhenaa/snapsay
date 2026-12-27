@@ -624,6 +624,7 @@ function ComposerIsland({
                 setActivePanel(activePanel === `tool:${tool.id}` ? 'none' : `tool:${tool.id}`)
               }
             >
+              {tool.icon && <span class="snapsay-trigger-icon" aria-hidden="true">{tool.icon}</span>}
               {tool.label}
             </button>
           ))}

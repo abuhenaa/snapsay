@@ -1,3 +1,4 @@
+import { render } from 'preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { initSnapsayLoader } from '@composer/loader';
 import { mountComposer } from '@composer/index';
@@ -63,5 +64,7 @@ describe('Snapsay lazy composer loader', () => {
       expect(input.classList.contains('snapsay-file-input')).toBe(true);
       expect(input.style.display).toBe('none');
     });
+
+    render(null, shell);
   });
 });

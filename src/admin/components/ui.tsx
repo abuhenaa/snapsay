@@ -16,20 +16,20 @@ import { cn } from '../lib/utils';
 
 /* Button */
 const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[8px] text-[13px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.5]',
+  'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] text-[13px] font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.5]',
   {
     variants: {
       variant: {
-        default: 'bg-[var(--primary)] text-[var(--primary-foreground)] hover:bg-[#27272a]',
+        default: 'bg-[var(--primary)] text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)]',
         outline:
-          'border border-[var(--input)] bg-[var(--card)] hover:bg-[var(--muted)]',
-        ghost: 'hover:bg-[var(--muted)]',
-        destructive: 'bg-[#b42318] text-white hover:bg-[#9a1d14]',
+          'border border-[var(--input)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--muted)]',
+        ghost: 'text-[var(--secondary-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]',
+        destructive: 'bg-[var(--destructive)] text-white hover:bg-[var(--destructive-hover)]',
       },
       size: {
-        default: 'h-9 px-3.5',
-        sm: 'h-8 px-3',
-        icon: 'size-8',
+        default: 'h-[34px] px-3.5',
+        sm: 'h-[30px] px-2.5 text-[12px]',
+        icon: 'size-[34px]',
       },
     },
     defaultVariants: { variant: 'default', size: 'default' },
@@ -59,15 +59,15 @@ Button.displayName = 'Button';
 
 /* Badge */
 const badgeVariants = cva(
-  'inline-flex items-center gap-1.5 rounded-[6px] px-2 py-0.5 text-[12px] font-medium',
+  'inline-flex items-center gap-1.5 rounded-[6px] px-2 py-0.5 text-[12px] font-medium leading-4',
   {
     variants: {
       variant: {
-        secondary: 'bg-[var(--muted)] text-[var(--muted-foreground)]',
+        secondary: 'bg-[var(--muted)] text-[var(--secondary-foreground)]',
         outline: 'border border-[var(--input)] text-[var(--foreground)]',
-        review: 'bg-[#fff1e8] text-[#9a3412]',
-        good: 'bg-[#ecf6ef] text-[#1d6b3c]',
-        critical: 'bg-[#fdecea] text-[#9a1d14]',
+        review: 'bg-[var(--safelight-soft)] text-[var(--safelight)]',
+        good: 'bg-[var(--good-soft)] text-[var(--good)]',
+        critical: 'bg-[var(--destructive-soft)] text-[var(--destructive)]',
       },
     },
     defaultVariants: { variant: 'secondary' },
@@ -86,16 +86,19 @@ export function Badge({
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('rounded-[14px] border bg-[var(--card)] text-[var(--foreground)]', className)}
+      className={cn(
+        'rounded-[12px] border bg-[var(--card)] text-[var(--foreground)] shadow-[var(--shadow-xs)]',
+        className,
+      )}
       {...props}
     />
   );
 }
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('flex flex-col gap-1 px-6 pt-6', className)} {...props} />;
+  return <div className={cn('flex flex-col gap-1 px-6 pt-5', className)} {...props} />;
 }
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h3 className={cn('text-[15px] font-medium leading-6', className)} {...props} />;
+  return <h3 className={cn('text-[15px] font-medium leading-6 text-[var(--foreground)]', className)} {...props} />;
 }
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
   return (
@@ -141,7 +144,7 @@ export const Label = React.forwardRef<
   React.ElementRef<typeof LabelPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof LabelPrimitive.Root>
 >(({ className, ...props }, ref) => (
-  <LabelPrimitive.Root ref={ref} className={cn('text-[13px] font-medium', className)} {...props} />
+  <LabelPrimitive.Root ref={ref} className={cn('text-[13px] font-medium text-[var(--foreground)]', className)} {...props} />
 ));
 Label.displayName = 'Label';
 
@@ -176,7 +179,7 @@ export const Checkbox = React.forwardRef<
     {...props}
   >
     <CheckboxPrimitive.Indicator>
-      <Check className="size-3 stroke-[2]" />
+      <Check className="size-3 stroke-[2.25]" />
     </CheckboxPrimitive.Indicator>
   </CheckboxPrimitive.Root>
 ));
@@ -203,7 +206,7 @@ export function Separator({
 
 /* Skeleton */
 export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('rounded-[8px] bg-[var(--muted)]', className)} {...props} />;
+  return <div className={cn('rounded-[10px] bg-[var(--muted)]', className)} {...props} />;
 }
 
 /* Tabs */
@@ -214,7 +217,10 @@ export const TabsList = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <TabsPrimitive.List
     ref={ref}
-    className={cn('inline-flex h-9 items-center gap-1 rounded-[10px] bg-[var(--muted)] p-1', className)}
+    className={cn(
+      'inline-flex h-[34px] items-center gap-0.5 rounded-[10px] border bg-[var(--muted)] p-[3px]',
+      className,
+    )}
     {...props}
   />
 ));
@@ -226,7 +232,7 @@ export const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      'inline-flex h-7 items-center justify-center rounded-[7px] px-3 text-[13px] font-medium text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)] data-[state=active]:bg-[var(--card)] data-[state=active]:text-[var(--foreground)] data-[state=active]:shadow-[0_0_0_1px_var(--border)]',
+      'inline-flex h-[26px] items-center justify-center gap-1.5 rounded-[7px] px-2.5 text-[13px] font-medium text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)] data-[state=active]:bg-[var(--card)] data-[state=active]:text-[var(--foreground)] data-[state=active]:shadow-[0_1px_2px_rgb(24_24_27/0.06),inset_0_0_0_1px_var(--border)]',
       className,
     )}
     {...props}
@@ -255,7 +261,7 @@ export function SheetContent({
       <DialogPrimitive.Overlay className="fixed inset-0 z-[100000] bg-black/30" />
       <DialogPrimitive.Content
         className={cn(
-          'snapsay-root-portal fixed inset-y-0 right-0 z-[100001] flex w-full max-w-[460px] flex-col overflow-y-auto border-l bg-[var(--card)] shadow-[0_0_40px_rgb(0_0_0/0.08)]',
+          'snapsay-root-portal fixed inset-y-0 right-0 z-[100001] flex w-full max-w-[460px] flex-col overflow-y-auto overscroll-contain border-l bg-[var(--card)] shadow-[0_0_40px_rgb(0_0_0/0.08)]',
           className,
         )}
         {...props}
@@ -294,7 +300,7 @@ export function ConfirmDialog({
       <DialogPrimitive.Portal container={portalRoot()}>
         <DialogPrimitive.Overlay className="fixed inset-0 z-[100002] bg-black/30" />
         <DialogPrimitive.Content
-          className="fixed left-1/2 top-1/2 z-[100003] w-[calc(100%-2rem)] max-w-[400px] -translate-x-1/2 -translate-y-1/2 rounded-[14px] border bg-[var(--card)] p-6 text-[var(--foreground)] shadow-[0_8px_40px_rgb(0_0_0/0.12)]"
+          className="fixed left-1/2 top-1/2 z-[100003] w-[calc(100%-2rem)] max-w-[400px] -translate-x-1/2 -translate-y-1/2 rounded-[12px] border bg-[var(--card)] p-6 text-[var(--foreground)] shadow-[0_12px_36px_rgb(24_24_27/0.14)]"
         >
           <DialogPrimitive.Title className="text-[15px] font-medium">{title}</DialogPrimitive.Title>
           <DialogPrimitive.Description className="mt-1.5 text-[13px] leading-5 text-[var(--muted-foreground)]">

@@ -1,6 +1,11 @@
 import type { SnapsayApiClient } from '@shared/api';
 import { SnapsayApiError } from '@shared/errors';
-import type { CompleteSessionResponse, MediaKind, MediaSource } from '@shared/types';
+import type {
+  CompletedPartDescriptor,
+  CompleteSessionResponse,
+  MediaKind,
+  MediaSource,
+} from '@shared/types';
 
 export interface UploadJobOptions {
   file: Blob;
@@ -55,6 +60,7 @@ export async function uploadFileInChunks(
   const totalSize = file.size;
   let sessionUuid = '';
   let sessionToken = '';
+  let strategy: 'chunked' | 'presigned' = 'chunked';
   let chunkSize = 1048576;
   let offset = 0;
   let resumed = false;
@@ -68,6 +74,7 @@ export async function uploadFileInChunks(
       if (status.status === 'open') {
         sessionUuid = options.resumeSession.sessionUuid;
         sessionToken = options.resumeSession.sessionToken;
+        strategy = status.strategy;
         chunkSize = status.chunk_size || options.resumeSession.chunkSize;
         offset = status.received_bytes;
         resumed = true;
@@ -90,9 +97,43 @@ export async function uploadFileInChunks(
     });
     sessionUuid = created.session_uuid;
     sessionToken = created.session_token;
+    strategy = created.strategy;
     chunkSize = created.chunk_size;
     offset = created.received_bytes;
     onSessionCreated?.({ sessionUuid, sessionToken, chunkSize });
+  }
+
+  if (strategy === 'presigned') {
+    const completedParts = await uploadPresignedParts({
+      api,
+      file,
+      totalSize,
+      chunkSize,
+      sessionUuid,
+      sessionToken,
+      maxRetries,
+      backoffBaseMs,
+      signal,
+      onProgress,
+    });
+
+    if (signal?.aborted) {
+      void api.abortSession(sessionUuid, sessionToken).catch(() => undefined);
+      throw new UploadAbortedError();
+    }
+
+    const completed = await api.completeSession(
+      sessionUuid,
+      sessionToken,
+      {
+        alt_text: altText,
+        waveform_peaks: waveformPeaks,
+        parts: completedParts,
+      },
+      signal,
+    );
+    onProgress?.(100);
+    return completed;
   }
 
   let usePostFallback = false;
@@ -188,6 +229,103 @@ export async function uploadFileInChunks(
     signal,
   );
   onProgress?.(100);
+  return completed;
+}
+
+async function uploadPresignedParts(params: {
+  api: SnapsayApiClient;
+  file: Blob;
+  totalSize: number;
+  chunkSize: number;
+  sessionUuid: string;
+  sessionToken: string;
+  maxRetries: number;
+  backoffBaseMs: number;
+  signal?: AbortSignal;
+  onProgress?: (percent: number) => void;
+}): Promise<CompletedPartDescriptor[]> {
+  const {
+    api,
+    file,
+    totalSize,
+    chunkSize,
+    sessionUuid,
+    sessionToken,
+    maxRetries,
+    backoffBaseMs,
+    signal,
+    onProgress,
+  } = params;
+
+  const partCount = Math.max(1, Math.ceil(totalSize / chunkSize));
+  const completed: CompletedPartDescriptor[] = [];
+  let uploadedBytes = 0;
+
+  for (let batchStart = 1; batchStart <= partCount; batchStart += 50) {
+    if (signal?.aborted) {
+      void api.abortSession(sessionUuid, sessionToken).catch(() => undefined);
+      throw new UploadAbortedError();
+    }
+
+    const batchEnd = Math.min(partCount, batchStart + 49);
+    const numbers: number[] = [];
+    for (let n = batchStart; n <= batchEnd; n += 1) {
+      numbers.push(n);
+    }
+
+    const signed = await api.signPresignedParts(sessionUuid, sessionToken, numbers, signal);
+    const urlByPart = new Map<number, string>();
+    for (const item of signed.parts) {
+      urlByPart.set(item.part_number, item.url);
+    }
+
+    for (const partNumber of numbers) {
+      if (signal?.aborted) {
+        void api.abortSession(sessionUuid, sessionToken).catch(() => undefined);
+        throw new UploadAbortedError();
+      }
+
+      const partUrl = urlByPart.get(partNumber);
+      if (!partUrl) {
+        throw new SnapsayApiError(
+          500,
+          'snapsay_missing_part_url',
+          `Missing presigned URL for part ${partNumber}.`,
+          {},
+        );
+      }
+
+      const start = (partNumber - 1) * chunkSize;
+      const end = Math.min(start + chunkSize, totalSize);
+      const slice = file.slice(start, end);
+
+      let attempt = 0;
+      while (true) {
+        try {
+          const { etag } = await api.uploadPresignedPart(partUrl, slice, signal);
+          completed.push({ part_number: partNumber, etag });
+          uploadedBytes += end - start;
+          onProgress?.(Math.min(99, Math.round((uploadedBytes / totalSize) * 100)));
+          break;
+        } catch (err) {
+          if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) {
+            void api.abortSession(sessionUuid, sessionToken).catch(() => undefined);
+            throw new UploadAbortedError();
+          }
+
+          const isRetryable =
+            !(err instanceof SnapsayApiError) || err.status >= 500 || err.status === 408;
+          if (!isRetryable || attempt >= maxRetries) {
+            throw err;
+          }
+
+          attempt += 1;
+          await sleep(backoffBaseMs * Math.pow(2, attempt - 1));
+        }
+      }
+    }
+  }
+
   return completed;
 }
 

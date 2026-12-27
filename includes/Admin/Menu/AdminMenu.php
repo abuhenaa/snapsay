@@ -101,6 +101,6 @@ class AdminMenu {
 	 * @return void
 	 */
 	public function render_page(): void {
-		echo '<div class="wrap"><div id="snapsay-admin-root"></div></div>';
+		echo '<div class="wrap"><hr class="wp-header-end" /><div id="snapsay-admin-root"></div></div>';
 	}
 }

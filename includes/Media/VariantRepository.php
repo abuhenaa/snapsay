@@ -42,42 +42,41 @@ class VariantRepository {
 		$now   = gmdate( 'Y-m-d H:i:s' );
 		$meta  = isset( $data['meta'] ) && is_array( $data['meta'] ) ? wp_json_encode( $data['meta'] ) : null;
 
-		$fields = array(
-			array( '%d', $media_id ),
-			array( '%s', $variant ),
-			array( '%s', (string) ( $data['processor'] ?? 'image' ) ),
-			array( '%s', (string) ( $data['status'] ?? 'pending' ) ),
-			array( '%s', isset( $data['mime_type'] ) ? (string) $data['mime_type'] : null ),
-			array( '%d', isset( $data['size_bytes'] ) ? (int) $data['size_bytes'] : null ),
-			array( '%d', isset( $data['width'] ) ? (int) $data['width'] : null ),
-			array( '%d', isset( $data['height'] ) ? (int) $data['height'] : null ),
-			array( '%d', isset( $data['duration_ms'] ) ? (int) $data['duration_ms'] : null ),
-			array( '%s', isset( $data['storage_driver'] ) ? (string) $data['storage_driver'] : null ),
-			array( '%s', isset( $data['storage_zone'] ) ? (string) $data['storage_zone'] : null ),
-			array( '%s', isset( $data['storage_key'] ) ? (string) $data['storage_key'] : null ),
-			array( '%d', (int) ( $data['attempts'] ?? 0 ) ),
-			array( '%s', isset( $data['last_error'] ) ? (string) $data['last_error'] : null ),
-			array( '%s', false !== $meta ? $meta : null ),
-			array( '%s', $now ),
-			array( '%s', $now ),
-		);
+		$has_mime     = isset( $data['mime_type'] ) ? 1 : 0;
+		$has_size     = isset( $data['size_bytes'] ) ? 1 : 0;
+		$has_width    = isset( $data['width'] ) ? 1 : 0;
+		$has_height   = isset( $data['height'] ) ? 1 : 0;
+		$has_duration = isset( $data['duration_ms'] ) ? 1 : 0;
+		$has_driver   = isset( $data['storage_driver'] ) ? 1 : 0;
+		$has_zone     = isset( $data['storage_zone'] ) ? 1 : 0;
+		$has_key      = isset( $data['storage_key'] ) ? 1 : 0;
+		$has_error    = isset( $data['last_error'] ) ? 1 : 0;
+		$has_meta     = ( is_string( $meta ) ) ? 1 : 0;
 
-		$placeholders = array();
-		$params       = array();
-
-		foreach ( $fields as $field ) {
-			if ( null === $field[1] ) {
-				$placeholders[] = 'NULL';
-			} else {
-				$placeholders[] = $field[0];
-				$params[]       = $field[1];
-			}
-		}
-
-		$values_sql = implode( ', ', $placeholders );
-		$sql        = "INSERT INTO {$table}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->query(
+			$wpdb->prepare(
+				'INSERT INTO %i
 				(media_id, variant, processor, status, mime_type, size_bytes, width, height, duration_ms, storage_driver, storage_zone, storage_key, attempts, last_error, meta, created_at, updated_at)
-				VALUES ({$values_sql})
+				VALUES (
+					%d,
+					%s,
+					%s,
+					%s,
+					CASE WHEN %d = 1 THEN %s ELSE NULL END,
+					CASE WHEN %d = 1 THEN %d ELSE NULL END,
+					CASE WHEN %d = 1 THEN %d ELSE NULL END,
+					CASE WHEN %d = 1 THEN %d ELSE NULL END,
+					CASE WHEN %d = 1 THEN %d ELSE NULL END,
+					CASE WHEN %d = 1 THEN %s ELSE NULL END,
+					CASE WHEN %d = 1 THEN %s ELSE NULL END,
+					CASE WHEN %d = 1 THEN %s ELSE NULL END,
+					%d,
+					CASE WHEN %d = 1 THEN %s ELSE NULL END,
+					CASE WHEN %d = 1 THEN %s ELSE NULL END,
+					%s,
+					%s
+				)
 				ON DUPLICATE KEY UPDATE
 					status = VALUES(status),
 					mime_type = VALUES(mime_type),
@@ -91,10 +90,37 @@ class VariantRepository {
 					attempts = VALUES(attempts),
 					last_error = VALUES(last_error),
 					meta = VALUES(meta),
-					updated_at = VALUES(updated_at)";
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-		$wpdb->query( $wpdb->prepare( $sql, ...$params ) );
+					updated_at = VALUES(updated_at)',
+				$table,
+				$media_id,
+				$variant,
+				(string) ( $data['processor'] ?? 'image' ),
+				(string) ( $data['status'] ?? 'pending' ),
+				$has_mime,
+				$has_mime ? (string) $data['mime_type'] : '',
+				$has_size,
+				$has_size ? (int) $data['size_bytes'] : 0,
+				$has_width,
+				$has_width ? (int) $data['width'] : 0,
+				$has_height,
+				$has_height ? (int) $data['height'] : 0,
+				$has_duration,
+				$has_duration ? (int) $data['duration_ms'] : 0,
+				$has_driver,
+				$has_driver ? (string) $data['storage_driver'] : '',
+				$has_zone,
+				$has_zone ? (string) $data['storage_zone'] : '',
+				$has_key,
+				$has_key ? (string) $data['storage_key'] : '',
+				(int) ( $data['attempts'] ?? 0 ),
+				$has_error,
+				$has_error ? (string) $data['last_error'] : '',
+				$has_meta,
+				$has_meta ? (string) $meta : '',
+				$now,
+				$now
+			)
+		);
 	}
 
 	/**
@@ -114,8 +140,8 @@ class VariantRepository {
 		$table        = $this->table();
 		$placeholders = implode( ',', array_fill( 0, count( $clean_ids ), '%d' ) );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE media_id IN ({$placeholders}) ORDER BY id ASC", ...$clean_ids ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE media_id IN ({$placeholders}) ORDER BY id ASC", $table, ...$clean_ids ), ARRAY_A );
 
 		$grouped = array();
 		foreach ( $clean_ids as $id ) {
@@ -142,8 +168,8 @@ class VariantRepository {
 		global $wpdb;
 
 		$table = $this->table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE media_id = %d AND variant = %s LIMIT 1", $media_id, $variant ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE media_id = %d AND variant = %s LIMIT 1', $table, $media_id, $variant ), ARRAY_A );
 
 		return is_array( $row ) ? $row : null;
 	}

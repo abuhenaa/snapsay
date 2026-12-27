@@ -34,4 +34,5 @@ $snapsay_label = sprintf( '%d:%02d', intdiv( $snapsay_secs, 60 ), $snapsay_secs 
 	<?php if ( 'public' !== $snapsay_state ) : ?>
 		<span class="snapsay-badge"><?php echo 'hidden' === $snapsay_state ? esc_html__( 'Hidden', 'snapsay' ) : esc_html__( 'Pending moderation', 'snapsay' ); ?></span>
 	<?php endif; ?>
+	<?php do_action( \Snapsay\Core\Hooks::AFTER_MEDIA_ITEM, $snapsay_item ); ?>
 </div>

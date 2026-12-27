@@ -60,6 +60,11 @@
         "phpstan": "phpstan analyse --memory-limit=512M",
         "phpcs": "phpcs --runtime-set ignore_warnings_on_exit 1",
         "phpcbf": "phpcbf",
+        "zip": [
+            "php bin/build-zip.php --stage",
+            "@composer --working-dir=dist/snapsay install --no-dev --no-plugins --optimize-autoloader --classmap-authoritative --no-interaction --no-progress",
+            "php bin/build-zip.php --pack"
+        ],
         "check": [
             "@phpcs",
             "@phpstan",
