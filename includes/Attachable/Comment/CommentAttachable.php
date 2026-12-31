@@ -13,6 +13,8 @@ use Snapsay\Attachable\DTO\AttachableRef;
 use Snapsay\Compliance\CapabilityManager;
 use Snapsay\Contracts\AttachableInterface;
 use Snapsay\Contracts\EmailResolvableAttachableInterface;
+use Snapsay\Media\MediaRepository;
+use Snapsay\Upload\GuestIdentity;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -25,10 +27,14 @@ class CommentAttachable implements AttachableInterface, EmailResolvableAttachabl
 	/**
 	 * Constructor.
 	 *
-	 * @param CapabilityManager $capabilities Moderation capability checker.
+	 * @param CapabilityManager    $capabilities Moderation capability checker.
+	 * @param GuestIdentity|null   $identity     Cryptographic HttpOnly guest identity resolver.
+	 * @param MediaRepository|null $media        Media repository for guest ownership checks.
 	 */
 	public function __construct(
-		private readonly CapabilityManager $capabilities
+		private readonly CapabilityManager $capabilities,
+		private readonly ?GuestIdentity $identity = null,
+		private readonly ?MediaRepository $media = null
 	) {}
 
 	/**
@@ -82,7 +88,17 @@ class CommentAttachable implements AttachableInterface, EmailResolvableAttachabl
 		}
 
 		$comment = get_comment( $attachable_id );
-		if ( ! $comment instanceof \WP_Comment ) {
+		if ( ! $comment instanceof \WP_Comment || '0' !== (string) $comment->comment_approved ) {
+			return false;
+		}
+
+		$post = get_post( (int) $comment->comment_post_ID );
+		if (
+			! $post instanceof \WP_Post
+			|| 'publish' !== $post->post_status
+			|| '' !== $post->post_password
+			|| ! is_post_publicly_viewable( $post )
+		) {
 			return false;
 		}
 
@@ -90,11 +106,28 @@ class CommentAttachable implements AttachableInterface, EmailResolvableAttachabl
 			return (int) $comment->user_id === $user_id;
 		}
 
-		// Guest who just posted: WordPress remembers them via the commenter cookie.
-		$commenter = wp_get_current_commenter();
-		$email     = (string) $commenter['comment_author_email'];
+		// Guest preview requires our HttpOnly 256-bit snapsay_gid cookie HMAC matching stored media ownership.
+		if ( null === $this->identity || null === $this->media ) {
+			return false;
+		}
 
-		return '' !== $email && '' !== (string) $comment->comment_author_email && 0 === strcasecmp( $email, (string) $comment->comment_author_email );
+		$guest_hash = $this->identity->current( false )->guest_hash;
+		if ( null === $guest_hash || '' === $guest_hash ) {
+			return false;
+		}
+
+		$items = $this->media->find_for_attachable( self::TYPE, $attachable_id );
+		foreach ( $items as $item ) {
+			if (
+				0 === $item->owner_user_id
+				&& null !== $item->owner_guest_hash
+				&& hash_equals( $item->owner_guest_hash, $guest_hash )
+			) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Snapsay\Api;
 
+use Snapsay\Attachable\AttachableRegistry;
 use Snapsay\Audit\EventRepository;
 use Snapsay\Compliance\CapabilityManager;
 use Snapsay\Contracts\EventLoggerInterface;
@@ -82,6 +83,7 @@ final class ApiServiceProvider extends ServiceProvider {
 		$container->singleton(
 			AttachableMediaController::class,
 			static fn( Container $c ): AttachableMediaController => new AttachableMediaController(
+				$c->get( AttachableRegistry::class ),
 				$c->get( MediaRepository::class ),
 				$c->get( VariantRepository::class ),
 				$c->get( MediaRenderer::class )

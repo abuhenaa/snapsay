@@ -75,11 +75,28 @@ function snapsay_uninstall_current_site(): void {
 	// Remove denormalized comment meta and invalidate caches.
 	delete_metadata( 'comment', 0, '_snapsay_media_kinds', '', true );
 
-	// Delete options.
+	// Delete options (including Migrator's per-schema version options so reinstall recreates tables).
 	delete_option( 'snapsay_settings' );
-	delete_option( 'snapsay_schema_versions' );
+	delete_option( 'snapsay_db_version_core' );
 	delete_option( 'snapsay_private_dir_suffix' );
 	delete_option( 'snapsay_reconcile_cursor' );
+
+	// Clean up any addon schema version options (e.g. snapsay_db_version_*).
+	$version_like = $wpdb->esc_like( 'snapsay_db_version_' ) . '%';
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$version_options = $wpdb->get_col(
+		$wpdb->prepare(
+			"SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s",
+			$version_like
+		)
+	);
+	if ( is_array( $version_options ) ) {
+		foreach ( $version_options as $option_name ) {
+			if ( is_string( $option_name ) && '' !== $option_name ) {
+				delete_option( $option_name );
+			}
+		}
+	}
 
 	// Revoke custom capabilities from all roles.
 	$wp_roles = wp_roles();

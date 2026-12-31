@@ -76,7 +76,11 @@ final class AttachableServiceProvider extends ServiceProvider {
 
 		$container->singleton(
 			CommentAttachable::class,
-			static fn( Container $c ): CommentAttachable => new CommentAttachable( $c->get( CapabilityManager::class ) )
+			static fn( Container $c ): CommentAttachable => new CommentAttachable(
+				$c->get( CapabilityManager::class ),
+				$c->get( GuestIdentity::class ),
+				$c->get( MediaRepository::class )
+			)
 		);
 
 		$container->singleton(

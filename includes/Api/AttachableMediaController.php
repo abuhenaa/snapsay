@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Snapsay\Api;
 
+use Snapsay\Attachable\AttachableRegistry;
 use Snapsay\Media\MediaRepository;
 use Snapsay\Media\VariantRepository;
 use Snapsay\Rendering\MediaRenderer;
@@ -22,11 +23,13 @@ class AttachableMediaController extends BaseController {
 	/**
 	 * Constructor.
 	 *
-	 * @param MediaRepository   $media    Media repository.
-	 * @param VariantRepository $variants Variant repository.
-	 * @param MediaRenderer     $renderer Viewer-aware media presenter.
+	 * @param AttachableRegistry $attachables Attachable registry for access checks.
+	 * @param MediaRepository    $media       Media repository.
+	 * @param VariantRepository  $variants    Variant repository.
+	 * @param MediaRenderer      $renderer    Viewer-aware media presenter.
 	 */
 	public function __construct(
+		private readonly AttachableRegistry $attachables,
 		private readonly MediaRepository $media,
 		private readonly VariantRepository $variants,
 		private readonly MediaRenderer $renderer
@@ -46,9 +49,47 @@ class AttachableMediaController extends BaseController {
 				array(
 					'methods'             => \WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'get_attachable_media' ),
-					'permission_callback' => '__return_true',
+					'permission_callback' => array( $this, 'check_view_permission' ),
 				),
 			)
+		);
+	}
+
+	/**
+	 * Verify the current viewer is authorized to inspect media for the requested attachable.
+	 *
+	 * Publicly visible attachables are readable by anyone; non-public attachables require
+	 * moderator capabilities, authenticated ownership, or a verified HttpOnly guest session.
+	 *
+	 * @param \WP_REST_Request<array<string, mixed>> $request REST request.
+	 * @return bool|\WP_Error
+	 */
+	public function check_view_permission( \WP_REST_Request $request ): bool|\WP_Error {
+		$type       = sanitize_key( (string) $request->get_param( 'type' ) );
+		$id         = (int) $request->get_param( 'id' );
+		$attachable = $this->attachables->find( $type );
+
+		if ( null === $attachable || $id <= 0 ) {
+			return new \WP_Error(
+				'snapsay_unknown_attachable',
+				__( 'Requested resource was not found.', 'snapsay' ),
+				array( 'status' => 404 )
+			);
+		}
+
+		$user_id = get_current_user_id();
+		if (
+			$attachable->is_visible( $id )
+			|| $attachable->user_can_manage( $id, $user_id )
+			|| $attachable->user_can_view( $id, $user_id )
+		) {
+			return true;
+		}
+
+		return new \WP_Error(
+			'snapsay_forbidden',
+			__( 'You do not have permission to view media for this item.', 'snapsay' ),
+			array( 'status' => $user_id > 0 ? 403 : 401 )
 		);
 	}
 

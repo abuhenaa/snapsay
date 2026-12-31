@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace Snapsay\Tests\Unit;
 
 use Brain\Monkey\Functions;
+use Snapsay\Api\AttachableMediaController;
 use Snapsay\Attachable\AttachableRegistry;
 use Snapsay\Attachable\Comment\CommentAttachable;
 use Snapsay\Attachable\Comment\CommentClaimHandler;
@@ -20,6 +21,7 @@ use Snapsay\Compliance\PrivacyEraser;
 use Snapsay\Contracts\MediaProcessorInterface;
 use Snapsay\Contracts\StorageDriverInterface;
 use Snapsay\Media\DTO\MediaView;
+use Snapsay\Media\DTO\OwnerIdentity;
 use Snapsay\Media\MediaLifecycleService;
 use Snapsay\Media\MediaRepository;
 use Snapsay\Media\VariantRepository;
@@ -27,11 +29,13 @@ use Snapsay\Processing\DTO\ProcessingContext;
 use Snapsay\Processing\DTO\VariantResult;
 use Snapsay\Processing\ProcessorRegistry;
 use Snapsay\Queue\Jobs\GenerateVariantsJob;
+use Snapsay\Rendering\MediaRenderer;
 use Snapsay\Storage\Local\PrivateZoneGuard;
 use Snapsay\Storage\StorageKeyFactory;
 use Snapsay\Storage\StorageRegistry;
 use Snapsay\Storage\Zone;
 use Snapsay\Tests\TestCase;
+use Snapsay\Upload\GuestIdentity;
 
 final class AuditFixesTest extends TestCase {
 
@@ -233,5 +237,116 @@ final class AuditFixesTest extends TestCase {
 		$this->assertStringContainsString( '<script id="snapsay-composer-loader-js-before">', $out );
 		$this->assertStringContainsString( '<script type="module" src="https://example.com/build/composer/loader.js?ver=1.0.0"', $out );
 		$this->assertStringNotContainsString( 'type="text/javascript"', $out );
+	}
+
+	public function test_pending_comment_guest_view_requires_matching_guest_hmac_not_email_cookie(): void {
+		if ( ! class_exists( '\WP_Comment' ) ) {
+			eval( 'class WP_Comment { public int $comment_ID = 0; public int $comment_post_ID = 0; public string $comment_approved = "1"; public int $user_id = 0; public string $comment_author_email = ""; }' );
+		}
+		if ( ! class_exists( '\WP_Post' ) ) {
+			eval( 'class WP_Post { public int $ID = 0; public string $post_status = "publish"; public string $post_password = ""; }' );
+		}
+
+		$comment                       = new \WP_Comment();
+		$comment->comment_ID           = 88;
+		$comment->comment_post_ID      = 5;
+		$comment->comment_approved     = '0';
+		$comment->user_id              = 0;
+		$comment->comment_author_email = 'victim@example.com';
+
+		$post                = new \WP_Post();
+		$post->ID            = 5;
+		$post->post_status   = 'publish';
+		$post->post_password = '';
+
+		Functions\when( 'get_comment' )->justReturn( $comment );
+		Functions\when( 'get_post' )->justReturn( $post );
+		Functions\when( 'is_post_publicly_viewable' )->justReturn( true );
+		// Even if an attacker forges WordPress's commenter email cookie, CommentAttachable must ignore it.
+		Functions\when( 'wp_get_current_commenter' )->justReturn( array( 'comment_author_email' => 'victim@example.com' ) );
+
+		$owner_hash = str_repeat( 'b', 64 );
+		$wrong_hash = str_repeat( 'c', 64 );
+
+		$media_repo = $this->createMock( MediaRepository::class );
+		$media_repo->method( 'find_for_attachable' )
+			->with( 'comment', 88 )
+			->willReturn(
+				array(
+					$this->make_media(
+						array(
+							'attachable_id'    => 88,
+							'owner_user_id'    => 0,
+							'owner_guest_hash' => $owner_hash,
+						)
+					),
+				)
+			);
+
+		$attacker_identity = $this->createMock( GuestIdentity::class );
+		$attacker_identity->method( 'current' )->with( false )->willReturn( new OwnerIdentity( 0, $wrong_hash ) );
+
+		$attachable_attacker = new CommentAttachable( new CapabilityManager(), $attacker_identity, $media_repo );
+		$this->assertFalse( $attachable_attacker->user_can_view( 88, 0 ) );
+
+		$owner_identity = $this->createMock( GuestIdentity::class );
+		$owner_identity->method( 'current' )->with( false )->willReturn( new OwnerIdentity( 0, $owner_hash ) );
+
+		$attachable_owner = new CommentAttachable( new CapabilityManager(), $owner_identity, $media_repo );
+		$this->assertTrue( $attachable_owner->user_can_view( 88, 0 ) );
+
+		// Spam comment must never be viewable by guests even with a matching guest hash.
+		$comment->comment_approved = 'spam';
+		$this->assertFalse( $attachable_owner->user_can_view( 88, 0 ) );
+	}
+
+	public function test_attachable_media_controller_permission_callback_gates_nonpublic_media(): void {
+		if ( ! class_exists( '\WP_REST_Request' ) ) {
+			eval( 'class WP_REST_Request { private array $params = array(); public function __construct( array $params = array() ) { $this->params = $params; } public function get_param( string $key ): mixed { return $this->params[ $key ] ?? null; } }' );
+		}
+
+		$attachable = $this->createMock( \Snapsay\Contracts\AttachableInterface::class );
+		$attachable->method( 'type' )->willReturn( 'comment' );
+		$attachable->method( 'is_visible' )->willReturnCallback( static fn( int $id ): bool => 10 === $id );
+		$attachable->method( 'user_can_manage' )->willReturn( false );
+		$attachable->method( 'user_can_view' )->willReturn( false );
+
+		$registry = new AttachableRegistry();
+		$registry->register( $attachable );
+
+		$controller = new AttachableMediaController(
+			$registry,
+			$this->createMock( MediaRepository::class ),
+			$this->createMock( VariantRepository::class ),
+			$this->createMock( MediaRenderer::class )
+		);
+
+		Functions\when( 'sanitize_key' )->returnArg();
+		Functions\when( 'get_current_user_id' )->justReturn( 0 );
+		Functions\when( '__' )->returnArg();
+
+		// Public comment -> allowed.
+		$public_req = new \WP_REST_Request( array( 'type' => 'comment', 'id' => 10 ) );
+		$this->assertTrue( $controller->check_view_permission( $public_req ) );
+
+		// Non-public comment for unauthenticated non-owner -> 401 WP_Error.
+		$private_req = new \WP_REST_Request( array( 'type' => 'comment', 'id' => 99 ) );
+		$denied      = $controller->check_view_permission( $private_req );
+		$this->assertInstanceOf( \WP_Error::class, $denied );
+		$this->assertSame( 'snapsay_forbidden', $denied->get_error_code() );
+		$this->assertSame( array( 'status' => 401 ), $denied->get_error_data() );
+
+		// Unknown attachable type -> 404 WP_Error.
+		$unknown_req = new \WP_REST_Request( array( 'type' => 'unknown', 'id' => 10 ) );
+		$not_found   = $controller->check_view_permission( $unknown_req );
+		$this->assertInstanceOf( \WP_Error::class, $not_found );
+		$this->assertSame( 'snapsay_unknown_attachable', $not_found->get_error_code() );
+		$this->assertSame( array( 'status' => 404 ), $not_found->get_error_data() );
+	}
+
+	public function test_uninstall_script_removes_core_db_version_option(): void {
+		$uninstall_source = (string) file_get_contents( dirname( __DIR__, 2 ) . '/uninstall.php' );
+		$this->assertStringContainsString( "delete_option( 'snapsay_db_version_core' )", $uninstall_source );
+		$this->assertStringContainsString( "esc_like( 'snapsay_db_version_' )", $uninstall_source );
 	}
 }
